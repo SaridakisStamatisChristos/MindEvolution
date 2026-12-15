@@ -1,0 +1,32 @@
+name: Coevolution qualification
+on:
+  push:
+    branches: [research/coevolution-ecosystem]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m compileall -q mindevolution tests
+      - run: python -m unittest discover -s tests -v
+      - run: docker pull python:3.13-slim
+      - run: MIND_DOCKER_TESTS=1 python -m unittest discover -s tests -p test_ecosystem.py -v
+      - run: |
+          python -m mindevolution.ecosystem --db qualification.sqlite3 init --seed 23 --calls 72 --samples 4 --population 2 --search 2000 --proposals 1
+          python -m mindevolution.ecosystem --db qualification.sqlite3 run --rounds 2 | tee qualification.jsonl
+          python -m mindevolution.ecosystem --db qualification.sqlite3 status | tee status.json
+          python -c "import json; r=[json.loads(l) for l in open('qualification.jsonl')]; assert len(r)==2; assert all(x['external']['valid'] and x['calls']<=x['call_limit'] for x in r); assert any(x['novel_worlds'] for x in r); assert any(x['teacher_lineage'] for x in r); assert all(x['lineage'] for x in r); print('integrated evidence validated')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ecosystem-evidence
+          path: |
+            qualification.jsonl
+            status.json
