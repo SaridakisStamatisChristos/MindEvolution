@@ -211,6 +211,7 @@ class Ecosystem:
         visits=dict(s.visits)
         failures=[]
         teacher_children=[]
+        teacher_lineage=[]
         origins={}
         candidates=[]
         # Reserve calls for actual solver adaptation and separate audit/meta trials.
@@ -221,6 +222,7 @@ class Ecosystem:
             try:
                 worlds,children,rejected=invent(meter,t,context_worlds,seed=seed("teacher",i),limit=cfg.proposals)
                 teacher_children.extend(children)
+                teacher_lineage.extend({"parent":t.genome.digest,"child":child.genome.digest} for child in children)
                 for w in worlds:
                     if w.id not in origins:
                         origins[w.id]=t.genome.digest
@@ -244,7 +246,7 @@ class Ecosystem:
                 novelty=structural_novelty(w,known)
                 # Competence frontier: prefer nontrivial, partially mastered worlds,
                 # with novelty and visitation pressure; no difficulty levels.
-                rank=(cfg.samples-abs(2*correct-cfg.samples),
+                rank=(cfg.samples-abs(2*correct-cfg.samples)-visits.get(w.id,0),
                       -visits.get(w.id,0),int(origins[w.id] is not None),
                       novelty,seed("rank",i))
                 valid.append((rank,w,(tr,ho,ext),correct))
@@ -257,7 +259,7 @@ class Ecosystem:
         alternates=[x for x in valid if x[1].id!=world.id]
         alternate=min(alternates,key=lambda x:seed_for(s.seed,"meta-world:"+x[1].id,s.generation)) if alternates else None
         meter.ceiling=cfg.calls-24
-        transfers=donors(s.learner,s.archive,min(s.target,4))
+        transfers=donors(s.learner,s.archive,min(max(2,s.target),4))
         pool=list({g.digest:g for g in (s.learner,*s.solvers,*transfers)}.values())
         scores={}
         lineage=[]
@@ -334,7 +336,8 @@ class Ecosystem:
         new_valid=sum(origins[w.id] is not None and w.id not in {old.id for old in s.worlds}
                       for _,w,_,_ in valid)
         if new_valid and reward>0: teacher_target=min(cfg.capacity,teacher_target+1)
-        elif not generated: teacher_target=max(1,teacher_target-1)
+        elif not generated: teacher_target=max(2,teacher_target-1)
+        if teacher_children: teacher_target=max(2,teacher_target)
         teachers=choose_teachers(s.teachers,teacher_children,teacher_target,origins[world.id],reward)
         # Keep new valid worlds, selected rule, and older worlds within memory capacity.
         world_pool=list({w.id:w for w in (world,*[w for _,w,_,_ in valid],*s.worlds)}.values())
@@ -345,7 +348,8 @@ class Ecosystem:
                     teachers,world_pool,archive,tuple(sorted(visits.items())),target,teacher_target)
         report={"kind":"generation","generation":s.generation,"world":world.data(),"world_id":world.id,
                 "teacher":origins[world.id],"teacher_reward":reward,"generated_valid":generated,
-                "teacher_offspring":len(teacher_children),"novel_worlds":new_valid,"pre":pre,"parent_best":parent_best,"champion":champion.data(),
+                "teacher_offspring":len(teacher_children),"teacher_lineage":teacher_lineage,"novel_worlds":new_valid,
+                "evidence_digests":{"train":digest(train),"holdout":digest(holdout),"external":digest(external)},"pre":pre,"parent_best":parent_best,"champion":champion.data(),
                 "external":{"valid":external_valid,"correct":external_correct,"total":cfg.samples},
                 "meta":meta,"transfers":[g.digest for g in transfers],"lineage":lineage,
                 "solver_target":target,"teacher_target":teacher_target,"archive":len(archive),

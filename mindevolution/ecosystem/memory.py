@@ -45,6 +45,10 @@ def donors(learner,archive,limit):
             files=learner.data()
             name="memory_"+genome.digest[:16]+".py"
             if name in files: continue
+            support={k:v for k,v in genome.files if k not in ("agent.py","learner.py","policy.py")}
+            if any(k in files and files[k]!=v for k,v in support.items()):
+                continue
+            files.update(support)
             files[name]=source
             try:
                 merged=Genome.from_data(files)
