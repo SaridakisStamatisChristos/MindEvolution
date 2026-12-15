@@ -117,6 +117,7 @@ class ControllerTests(unittest.TestCase):
             self.assertNotIn("holdout",context)
             self.assertNotIn("external",context)
             self.assertNotIn("holdout",context["train_score"])
+            self.assertEqual(context["goal"],"current-task")
 
     def test_campaign_checkpoint_resume_transfer_and_rollback(self):
         with tempfile.TemporaryDirectory() as tmp:

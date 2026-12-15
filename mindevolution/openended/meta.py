@@ -15,7 +15,9 @@ def proposals(runner,genome,task,*,budget,seed,revision=0,limit=4):
     if len(outputs)!=len(task.goal.train):
         raise RunError("invalid training output count")
     errors = tuple(abs(y-c.expected) for y,c in zip(outputs,task.goal.train))
-    context = {"files":genome.data(),"goal":task.key,"train":task.goal.data()["train"],
+    # Task keys encode the procedural seed; never reveal them to mutable code.
+    # This opaque label is intentionally independent of hidden evidence.
+    context = {"files":genome.data(),"goal":"current-task","train":task.goal.data()["train"],
                "revision":revision,"train_score":{"correct":sum(e==0 for e in errors),
                "total":len(errors),"absolute_error":sum(errors),"source_bytes":genome.byte_size},
                "search_budget":budget,"seed":seed}

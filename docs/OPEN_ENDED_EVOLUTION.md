@@ -29,7 +29,7 @@ Optional initialization flags: --budget 32..10000, --population 2..8, --proposal
 
 ## Evidence interpretation
 
-Task-local competition ranks holdout and training accuracy; it is not the global learner's strict paired non-regression rule. Audit examples are not used in that competition, but can affect future curriculum and archive retention. Meta tasks use a separate seed namespace, and final fresh audit tasks use another. These are reproducible procedural splits, not secret or independent real-world benchmarks. Repeated experiments can still overfit the generator. More complex worlds, larger program domains, stochastic policies, general-purpose reasoning and indefinite improvement are not established.
+Task-local competition ranks holdout and training accuracy; it is not the global learner's strict paired non-regression rule. Audit examples are not used in that competition, but can affect future curriculum and archive retention. Meta tasks use a separate seed namespace, and final fresh audit tasks use another. Task identifiers encode generator seeds and are retained only in the host evidence ledger; mutable rewriters receive an opaque task label rather than a seed-bearing task name. These are reproducible procedural splits, not secret or independent real-world benchmarks. Repeated experiments can still overfit the generator. More complex worlds, larger program domains, stochastic policies, general-purpose reasoning and indefinite improvement are not established.
 
 The default learner is deliberately small. A meta promotion may be rejected or never occur. Retaining the incumbent is a valid result, not a test failure. Report real learning gains and failed candidates, not an assumption of monotonic intelligence growth.
 
