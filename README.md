@@ -63,3 +63,7 @@ See [the ecosystem guide](docs/COEVOLUTION_ECOSYSTEM.md).
     docker pull python:3.13-slim
     python -m mindevolution.ecosystem init
     python -m mindevolution.ecosystem run --rounds 20
+
+## Programmable worlds
+
+Operator-approved Python reference worlds support arbitrary Python algorithms within the existing isolated runtime and structured-data protocol. See [the programmable worlds guide](docs/PROGRAMMABLE_WORLDS.md).

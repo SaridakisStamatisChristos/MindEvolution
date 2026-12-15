@@ -153,3 +153,19 @@ class DockerRunner:
 
     def invent(self, genome: Genome, context: dict):
         return self._invoke(genome,"invent",context=context)
+
+    def world_sample(self, genome: Genome, seed: int, count: int) -> tuple:
+        if type(seed) is not int or type(count) is not int or not 1 <= count <= 96:
+            raise ValueError("invalid sampling request")
+        raw = self._invoke(genome, "world_sample", seed=seed, count=count)
+        if type(raw) is not list or len(raw) != count:
+            raise RunError("invalid sample count")
+        return tuple(raw)
+
+    def world_answer(self, genome: Genome, inputs: tuple) -> tuple:
+        if not 1 <= len(inputs) <= 96:
+            raise ValueError("invalid oracle input count")
+        raw = self._invoke(genome, "world_answer", inputs=inputs)
+        if type(raw) is not list or len(raw) != len(inputs):
+            raise RunError("invalid oracle answer count")
+        return tuple(raw)
