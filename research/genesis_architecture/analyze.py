@@ -1,5 +1,6 @@
 """Check architecture provenance, observed outputs and live-state preservation."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from protocol import manifest,digest,write_json,specification,scores,changes,records,canonical
@@ -25,7 +26,9 @@ def validate(r,m,folder):
             raise ValueError("live score mismatch")
         src=json.loads((folder/(row["task"]+"-"+str(row["variant"])+"-source.json")).read_text())
         delta=changes(src["parent"],src["candidate"])
-        if src["source"]!=row["source"] or any(row[k]!=v for k,v in delta.items()):
+        def source_digest(data):
+            return hashlib.sha256(json.dumps(data,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
+        if source_digest(src["parent"])!=r["root"] or source_digest(src["candidate"])!=row["source"] or src["source"]!=row["source"] or any(row[k]!=v for k,v in delta.items()):
             raise ValueError("source diff mismatch")
         q=row["qualification"]
         if q["source"]!=row["source"] or q["old"]!=row["baseline"] or any(q[k]!=v for k,v in delta.items()):
