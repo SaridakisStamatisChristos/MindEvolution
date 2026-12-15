@@ -46,3 +46,11 @@ The implementation uses these ideas in a deliberately small domain; it does not 
     python -m mindevolution world-demo
 
 A finite transition-world adapter derives a curriculum by reverse reachability, synthesizes an action policy, evaluates complete rollouts independently of example accuracy and rejects policies that regress previously successful trajectories. The line-world demo uses two actions and a signed observation. Other finite worlds can be supplied through the Python World API. This is model-based policy synthesis, not open-world reinforcement learning. Boolean predicate composition is supported by the program grammar.
+
+## Open-ended evolution research
+
+The separate open-ended campaign engine adds procedural tasks, population competition, novelty, adaptive difficulty, cross-family source transfer and paired meta-learning gates. See [the research guide](docs/OPEN_ENDED_EVOLUTION.md).
+
+    docker pull python:3.13-slim
+    python -m mindevolution.openended init
+    python -m mindevolution.openended run --rounds 6

@@ -99,6 +99,16 @@ class ArchiveEntry:
     total: int
     generation: int
 
+    def __post_init__(self):
+        if not isinstance(self.task,str) or not self.task or not isinstance(self.family,str):
+            raise ValueError("invalid archive identity")
+        if type(self.level) is not int or not 1<=self.level<=8 or type(self.genome) is not Genome:
+            raise ValueError("invalid archive entry")
+        if type(self.correct) is not int or type(self.total) is not int or not 0<=self.correct<=self.total<=256 or self.total==0:
+            raise ValueError("invalid archive accuracy")
+        if type(self.generation) is not int or self.generation<0:
+            raise ValueError("invalid archive generation")
+
     def data(self):
         return {"task":self.task,"family":self.family,"level":self.level,
                 "genome":self.genome.data(),"correct":self.correct,"total":self.total,

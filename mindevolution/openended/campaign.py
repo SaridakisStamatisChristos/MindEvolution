@@ -46,6 +46,18 @@ class State:
     archive: tuple[ArchiveEntry,...]
     image: str
 
+    def __post_init__(self):
+        if not isinstance(self.image,str) or not self.image:
+            raise ValueError("invalid runtime identity")
+        if type(self.population) is not tuple or not 1<=len(self.population)<=self.config.population:
+            raise ValueError("invalid checkpoint population")
+        if any(type(g) is not Genome for g in (self.learner,*self.population)):
+            raise ValueError("invalid checkpoint genome")
+        if len({g.digest for g in self.population})!=len(self.population):
+            raise ValueError("duplicate population members")
+        if type(self.archive) is not tuple or len(self.archive)>self.config.archive_capacity:
+            raise ValueError("invalid checkpoint archive")
+
     def data(self):
         return {"curriculum":self.curriculum.data(),"config":self.config.data(),
                 "learner":self.learner.data(),"population":[g.data() for g in self.population],
@@ -217,14 +229,26 @@ class Campaign:
         selected=select_population(scores.values(),config.population)
         champion=selected[0]
         # Independent audit examples are measured AFTER task selection.
-        audit=external_score(self.runner,champion.genome,task)
+        audit_valid=True
+        try:
+            audit=external_score(self.runner,champion.genome,task)
+        except (RunError,ValueError) as exc:
+            audit_valid=False
+            audit={"correct":0,"total":len(task.external),"absolute_error":None,"reason":str(exc)[:160]}
         world=None
         if task.family=="navigation":
-            world=navigation_rollout(lambda xs:checked_solve(self.runner,champion.genome,xs),
-                                     radius=min(8,cur.levels[-1]+2))
-        archive=retain_archive((*state.archive,ArchiveEntry(task.key,task.family,task.level,
-                               champion.genome,champion.data()["holdout"]["correct"],
-                               len(task.goal.holdout),cur.generation)),config.archive_capacity)
+            try:
+                world=navigation_rollout(lambda xs:checked_solve(self.runner,champion.genome,xs),
+                                         radius=min(8,cur.levels[-1]+2))
+            except (RunError,ValueError) as exc:
+                audit_valid=False
+                radius=min(8,cur.levels[-1]+2)
+                world={"successes":0,"starts":(radius*2+1)**2-1,"reason":str(exc)[:160]}
+        entries=state.archive
+        if audit_valid and audit["correct"]>0 and champion.data()["holdout"]["correct"]>0:
+            entries=(*entries,ArchiveEntry(task.key,task.family,task.level,champion.genome,
+                     champion.data()["holdout"]["correct"],len(task.goal.holdout),cur.generation))
+        archive=retain_archive(entries,config.archive_capacity)
         # Compare a changed source strategy as a whole learning system,
         # not merely its score on the current task. Meta tasks use a separate seed namespace.
         def strategy_changed(genome):
@@ -243,15 +267,17 @@ class Campaign:
         # This additional fresh task is not used to select the learner.
         fresh=learning_trial(self.runner,learner,cur.audit_task(),budget=config.budget,
                              seed=seed,limit=config.proposals_per_parent)
-        mastery=audit["correct"]
+        mastery=audit["correct"] if audit_valid else 0
         if world is not None and world["successes"]!=world["starts"]:
             mastery=min(mastery,audit["total"]-1)
         next_state=State(cur.advance(mastery,audit["total"]),config,learner,
                          tuple(e.genome for e in selected),archive,self.image)
         report={"kind":"generation","generation":cur.generation,"task":task.key,
-                "family":task.family,"level":task.level,"parents":[e.data() for e in parent_scores],
+                "family":task.family,"level":task.level,"task_seed":task.seed,"goal_fingerprint":task.goal.fingerprint,
+                "parents":[e.data() for e in parent_scores],
                 "selected":[e.data() for e in selected],"champion":champion.data(),
-                "external":audit,"world":world,"meta":meta,"fresh_learner_audit":fresh,
+                "external":audit,"external_valid":audit_valid,"world":world,"meta":meta,
+                "fresh_learner_audit":{"task":cur.audit_task().key,**fresh},
                 "transfer_candidates":[g.digest for g in transfers],"ancestry":ancestry,
                 "unique_evaluations":len(scores),"failed":failures,
                 "learner_before":state.learner.digest,"learner_after":learner.digest}

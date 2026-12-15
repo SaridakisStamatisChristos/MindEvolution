@@ -5,13 +5,13 @@ from dataclasses import dataclass
 
 from ..pyrewrite.runner import RunError
 from ..pyrewrite.genome import Genome
-from .population import evaluate,external_score
+from .population import checked_solve,evaluate,external_score
 
 def proposals(runner,genome,task,*,budget,seed,revision=0,limit=4):
     if not 1<=limit<=4 or not 32<=budget<=10000:
         raise ValueError("invalid proposal budget")
     # Only training data and training performance go into the mutable agent.
-    outputs = runner.solve(genome,tuple(c.inputs for c in task.goal.train))
+    outputs = checked_solve(runner,genome,tuple(c.inputs for c in task.goal.train))
     if len(outputs)!=len(task.goal.train):
         raise RunError("invalid training output count")
     errors = tuple(abs(y-c.expected) for y,c in zip(outputs,task.goal.train))
