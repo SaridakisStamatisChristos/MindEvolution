@@ -1,0 +1,94 @@
+name: V8 evidence-driven qualification
+on:
+  push:
+    branches: [research/v8-typed-synthesis]
+    paths:
+      - 'mindevolution/v8/**'
+      - 'research/v8_qualification/**'
+      - '.github/workflows/v8-qualification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  experiment:
+    name: ${{ matrix.engine.id }} seed ${{ matrix.seed }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        seed: [401,503,607]
+        engine:
+          - {id: V8}
+          - {id: flat}
+          - {id: no_comp}
+          - {id: V1, sha: c9628cbd028783949903a0977149cf83dc8e8159}
+          - {id: V3, sha: ed6b79ea0e829b0f719ee9f040eb4653910872f3}
+          - {id: V4, sha: 2a69b5a0f401fb16301ec5c94bfc372a2b7c9504}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.engine.sha || github.sha }}
+          persist-credentials: false
+          path: snapshot
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m unittest discover -s campaign/research/v8_qualification -p 'test_*.py' -v
+      - if: matrix.engine.id == 'V3' || matrix.engine.id == 'V4'
+        run: docker pull python:3.13-slim
+      - run: python campaign/research/v8_qualification/run.py --engine "${{ matrix.engine.id }}" --seed "${{ matrix.seed }}" --snapshot snapshot --candidate-sha "${{ github.sha }}" --output evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v8-evidence-${{ matrix.engine.id }}-${{ matrix.seed }}
+          path: evidence/
+          retention-days: 30
+  aggregate:
+    if: always()
+    needs: experiment
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: v8-evidence-*
+          path: downloaded
+      - run: python research/v8_qualification/analyze.py downloaded summary --candidate-sha "${{ github.sha }}"
+      - if: always()
+        run: |
+          if [ -f summary/summary.md ]; then cat summary/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v8-qualification-summary
+          path: summary/
+          retention-days: 30
+  performance-gate:
+    needs: aggregate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: v8-qualification-summary
+          path: summary
+      - run: |
+          python - <<'PY'
+          import json,sys
+          s=json.load(open("summary/summary.json"))
+          for g in s["gates"]:
+              print("PASS" if g["passed"] else "FAIL",g["name"],g["correct"],g["total"])
+          sys.exit(0 if s["performance_pass"] else 1)
+          PY
