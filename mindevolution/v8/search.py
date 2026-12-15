@@ -96,6 +96,7 @@ class Search:
         self.features=[]
         self.direct=[]
         self.memo={}
+        self.subproblems=0
 
     def vector(self,e):
         if e in self.cache: return self.cache[e]
@@ -152,6 +153,7 @@ class Search:
         return self.features
 
     def fit_poly(self,e,values,targets,degree):
+        if self.fits>=4*self.cfg.budget: return None
         self.fits+=1
         c=polynomial(zip(values,targets),degree)
         if c is None: return None
@@ -161,6 +163,9 @@ class Search:
         target=tuple(map(canonical,targets))
         key=(target,depth)
         if key in self.memo: return self.memo[key]
+        if self.subproblems>=128 or len(self.cache)>=self.cfg.budget:
+            return (Expr.constant(None),)
+        self.subproblems+=1
         ranked={}
         def offer(e):
             try:
@@ -230,6 +235,7 @@ class Search:
                 if vals is _INVALID or any(type(v) is not int for v in vals): continue
                 points=sorted(set(vals))
                 for a,b in zip(points,points[1:]):
+                    if len(self.cache)>=self.cfg.budget: break
                     # Midpoint plus observed-boundary alternatives.
                     for t in sorted({a+1,(a+b+1)//2,b}):
                         cond=Expr("lt",(e,Expr.constant(t)))
@@ -253,6 +259,7 @@ class Search:
                     for t in sorted({a+1,(a+b+1)//2,b} | ({0} if a<0<=b else set())):
                         left=[(x,y) for x,y in zip(vals,targets) if x<t]
                         right=[(x,y) for x,y in zip(vals,targets) if x>=t]
+                        if self.fits+2>4*self.cfg.budget or len(self.cache)>=self.cfg.budget: break
                         self.fits+=2
                         p,q=polynomial(left,1),polynomial(right,1)
                         if p is None or q is None: continue
