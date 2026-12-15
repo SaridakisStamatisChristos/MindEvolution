@@ -37,6 +37,23 @@ class World:
         if len(set(self.observations)) != n:
             raise ValueError("observations must distinguish states")
 
+    def data(self):
+        return {"observations":[list(o) for o in self.observations],
+                "transitions":[list(t) for t in self.transitions],
+                "targets":sorted(self.targets)}
+
+    @classmethod
+    def from_data(cls, data):
+        if type(data) is not dict or set(data) != {"observations","transitions","targets"}:
+            raise ValueError("invalid world specification")
+        return cls(tuple(tuple(o) for o in data["observations"]),
+                   tuple(tuple(t) for t in data["transitions"]),frozenset(data["targets"]))
+
+    def nonregression(self, old: Expr, new: Expr):
+        before, after = self.evaluate(old),self.evaluate(new)
+        return all(not ok or (after[state][0] and after[state][1] <= steps)
+                   for state,(ok,steps) in before.items())
+
     def distances(self):
         parents = [[] for _ in self.observations]
         for src, edges in enumerate(self.transitions):
@@ -90,7 +107,7 @@ class World:
 
 def learn_world(store: Store, world: World, *, name: str, budget: int = 5000, seed: int = 17):
     goal = world.curriculum(name)
-    store.register(goal)
+    store.register(goal,world=world)
     revision, incumbent = store.current(name)
     result = synthesize(goal.train,incumbent,budget=budget,seed=seed)
     before, proposed = world.evaluate(incumbent),world.evaluate(result.program)
@@ -98,9 +115,7 @@ def learn_world(store: Store, world: World, *, name: str, budget: int = 5000, se
                for state,(ok,steps) in before.items())
     detail = {"evaluations":result.evaluations,"world_before":sum(ok for ok,_ in before.values()),
               "world_candidate":sum(ok for ok,_ in proposed.values()),"world_starts":len(before)}
-    accepted = False
-    if safe:
-        accepted = store.promote(name,revision,result.program,detail)
+    accepted = store.promote(name,revision,result.program,detail)
     current = world.evaluate(store.current(name)[1])
     return {"accepted":accepted,"rollout_gate":safe,**detail,
             "world_after":sum(ok for ok,_ in current.values()),

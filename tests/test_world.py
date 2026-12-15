@@ -18,6 +18,20 @@ class WorldTests(unittest.TestCase):
             store.rollback("navigation")
             self.assertEqual(store.current("navigation")[1].run((-15,)),0)
 
+    def test_world_registry_and_gate(self):
+        world = line_world(3)
+        self.assertEqual(World.from_data(world.data()),world)
+        with Store(":memory:") as store:
+            goal = world.curriculum("nav")
+            store.register(goal,world=world)
+            with self.assertRaises(ValueError):
+                store.register(goal,world=line_world(4))
+            rid,_ = store.current("nav")
+            self.assertFalse(store.promote("nav",rid,Expr("c",value=1),{}))
+            self.assertEqual(store.history("nav")[-1]["kind"],"reject")
+            self.assertIn("world regression",store.history("nav")[-1]["detail"])
+            self.assertEqual(store.current("nav")[0],rid)
+
     def test_invalid_action_and_cycle(self):
         world = line_world(3)
         self.assertFalse(world.rollout(Expr("c",value=9),0)[0])

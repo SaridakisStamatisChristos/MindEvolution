@@ -9,6 +9,7 @@ from .program import Expr, parse
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS goals(name TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, spec TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS worlds(goal TEXT PRIMARY KEY REFERENCES goals(name), spec TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS revisions(id INTEGER PRIMARY KEY, goal TEXT NOT NULL REFERENCES goals(name),
  parent INTEGER REFERENCES revisions(id), program TEXT NOT NULL, digest TEXT NOT NULL, evidence TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS active(goal TEXT PRIMARY KEY REFERENCES goals(name), revision INTEGER NOT NULL REFERENCES revisions(id));
@@ -53,14 +54,25 @@ class Store:
             raise ValueError("goal integrity mismatch")
         return goal
 
-    def register(self, goal: Goal):
+    def register(self, goal: Goal, *, world=None):
+        world_spec = None
+        if world is not None:
+            from .world import World
+            if type(world) is not World or world.curriculum(goal.name) != goal:
+                raise ValueError("world curriculum mismatch")
+            world_spec = json.dumps(world.data(),sort_keys=True,separators=(",",":"))
         with self.transaction():
             existing = self.db.execute("SELECT fingerprint FROM goals WHERE name=?", (goal.name,)).fetchone()
             if existing:
                 if existing["fingerprint"] != goal.fingerprint:
                     raise ValueError("goal already exists with different evidence; use a new name")
+                registered = self.db.execute("SELECT spec FROM worlds WHERE goal=?",(goal.name,)).fetchone()
+                if world_spec is not None and (registered is None or registered[0] != world_spec):
+                    raise ValueError("world differs from registered environment")
                 return
             self.db.execute("INSERT INTO goals VALUES(?,?,?)",(goal.name,goal.fingerprint,json.dumps(goal.data())))
+            if world_spec is not None:
+                self.db.execute("INSERT INTO worlds VALUES(?,?)",(goal.name,world_spec))
             baseline = Expr("c",value=0)
             rid = self._revision(goal, None, baseline)
             self.db.execute("INSERT INTO active VALUES(?,?)",(goal.name,rid))
@@ -93,6 +105,15 @@ class Store:
             if actual != parent:
                 raise RuntimeError("stale parent; retry against current revision")
             candidate.validate(goal.width)
+            registered = self.db.execute("SELECT spec FROM worlds WHERE goal=?",(name,)).fetchone()
+            if registered is not None:
+                from .world import World
+                world = World.from_data(json.loads(registered[0]))
+                if world.curriculum(name) != goal:
+                    raise ValueError("world integrity mismatch")
+                if not world.nonregression(old,candidate):
+                    self._event(name,"reject",parent,{**detail,"candidate":candidate.digest,"reason":"world regression"})
+                    return False
             if not qualifies(old,candidate,goal):
                 self._event(name,"reject",parent,{"candidate":candidate.digest,**detail})
                 return False
