@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "experiment": "v8-qualification-v1",
+  "genesis_checkpoint": "06f072a7d75555ffb83927bfd842d4dd63ecdb6b",
+  "seeds": [
+    401,
+    503,
+    607
+  ],
+  "budget": 5000,
+  "proposal_limit": 2,
+  "engines": {
+    "V8": {
+      "scope": [
+        "arithmetic",
+        "nested",
+        "composition",
+        "domains"
+      ]
+    },
+    "flat": {
+      "scope": [
+        "nested"
+      ]
+    },
+    "no_comp": {
+      "scope": [
+        "composition"
+      ]
+    },
+    "V1": {
+      "sha": "c9628cbd028783949903a0977149cf83dc8e8159",
+      "scope": [
+        "arithmetic"
+      ]
+    },
+    "V3": {
+      "sha": "ed6b79ea0e829b0f719ee9f040eb4653910872f3",
+      "scope": [
+        "arithmetic"
+      ]
+    },
+    "V4": {
+      "sha": "2a69b5a0f401fb16301ec5c94bfc372a2b7c9504",
+      "scope": [
+        "nested",
+        "composition",
+        "domains"
+      ]
+    }
+  },
+  "targets": {
+    "nested": 0.9,
+    "composition": 0.9
+  },
+  "timeout": 15
+}

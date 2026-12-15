@@ -1,0 +1,29 @@
+name: V8 typed synthesis correctness
+on:
+  push:
+    branches: [research/v8-typed-synthesis]
+    paths:
+      - 'mindevolution/v8/**'
+      - 'tests/test_v8.py'
+      - '.github/workflows/v8-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11','3.12','3.13','3.14']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m compileall -q mindevolution/v8
+      - run: python -m unittest discover -s tests -p test_v8.py -v
+      - run: python -m unittest discover -s tests -v
