@@ -1,0 +1,34 @@
+name: Reviewed-source evolution laboratory qualification
+on:
+  push:
+    branches: [research/autonomous-evolution-lab]
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m compileall -q mindevolution tests
+      - run: python -m unittest discover -s tests -v
+      - run: docker pull python:3.13-slim
+      - run: MIND_LAB_DOCKER_TESTS=1 python -m unittest discover -s tests -p test_lab.py -v
+      - run: |
+          python -m mindevolution.lab --db lab.sqlite3 init > baseline.json
+          python -m mindevolution.lab --db lab.sqlite3 run --rounds 2 --calls 120 | tee trials.jsonl
+          python -m mindevolution.lab --db lab.sqlite3 status > status.json
+          python -m mindevolution.lab --db lab.sqlite3 leaderboard > leaderboard.json
+          python -c "import json; r=[json.loads(l) for l in open('trials.jsonl')]; s=json.load(open('status.json')); b=json.load(open('baseline.json')); assert len(r)==2; assert all(x['report']['status']=='qualified' for x in r); assert len({x['source'] for x in r})==2; assert s['source']==b['source']; print('verified two alternatives; active source unchanged')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab-evidence
+          path: |
+            baseline.json
+            trials.jsonl
+            status.json
+            leaderboard.json

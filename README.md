@@ -71,3 +71,7 @@ Operator-approved Python reference worlds support arbitrary Python algorithms wi
 ## Whole-application evolution
 
 Stateful application source proposals can replace internal architecture and migrate memory under an external review and qualification protocol. See [the whole-application guide](docs/WHOLE_APPLICATION_EVOLUTION.md).
+
+## Reviewed-source evolution laboratory
+
+Batch architecture trials across operator-approved task groups, with persistent evidence, independent qualification and explicit reviewed activation. See [the laboratory guide](docs/AUTONOMOUS_EVOLUTION_LAB.md).
