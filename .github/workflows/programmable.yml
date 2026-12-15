@@ -1,0 +1,20 @@
+name: Programmable world qualification
+on:
+  push:
+    branches: [research/programmable-worlds]
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m compileall -q mindevolution tests
+      - run: python -m unittest discover -s tests -v
+      - run: docker pull python:3.13-slim
+      - run: MIND_PROGRAMMABLE_DOCKER_TESTS=1 python -m unittest discover -s tests -p test_programmable.py -v
+      - run: python -m mindevolution.programmable examples/programmable-world.json examples/programmable-solver.json --samples 8
