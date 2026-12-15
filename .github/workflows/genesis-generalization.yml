@@ -2,6 +2,9 @@ name: Genesis matched generalization research
 on:
   push:
     branches: [research/genesis-experimental-campaign]
+    paths:
+      - 'research/genesis_generalization/**'
+      - '.github/workflows/genesis-generalization.yml'
   workflow_dispatch:
 permissions:
   contents: read

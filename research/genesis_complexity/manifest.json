@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "experiment": "genesis-complexity-v1",
+  "snapshot": "2a69b5a0f401fb16301ec5c94bfc372a2b7c9504",
+  "parent_run": 49572556312,
+  "seeds": [
+    101,
+    211,
+    307
+  ],
+  "axes": {
+    "depth": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "width": [
+      2,
+      4,
+      8,
+      16
+    ],
+    "composition": [
+      1,
+      2,
+      4,
+      8
+    ]
+  },
+  "samples_per_split": 8,
+  "search_budget": 5000,
+  "proposal_limit": 2,
+  "calls_per_world": 15,
+  "timeout_seconds": 15
+}
