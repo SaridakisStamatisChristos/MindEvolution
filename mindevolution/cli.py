@@ -24,6 +24,9 @@ def main(argv=None):
         p.add_argument("goal")
         if command == "act":
             p.add_argument("inputs",nargs="+",type=int)
+    p = sub.add_parser("world-demo")
+    p.add_argument("--budget",type=int,default=5000)
+    p.add_argument("--seed",type=int,default=17)
     p = sub.add_parser("register")
     p.add_argument("file",type=Path)
     p = sub.add_parser("pipeline")
@@ -42,6 +45,9 @@ def main(argv=None):
                 goal = Goal.from_data(json.loads(data))
                 store.register(goal)
                 output = agent.reflect(goal.name)
+            elif cmd == "world-demo":
+                from .world import line_world, learn_world
+                output = learn_world(store,line_world(),name="navigation",budget=args.budget,seed=args.seed)
             elif cmd in ("demo","cycle"):
                 if cmd == "demo":
                     for goal in demo_goals():

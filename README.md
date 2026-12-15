@@ -40,3 +40,9 @@ The agent changes persisted programs, not its evaluator, host permissions or Pyt
 - Mouret and Clune, Illuminating search spaces by mapping elites (2015), arXiv:1504.04909.
 
 The implementation uses these ideas in a deliberately small domain; it does not reproduce those systems or their published results.
+
+## Embodied simulation
+
+    python -m mindevolution world-demo
+
+A finite transition-world adapter derives a curriculum by reverse reachability, synthesizes an action policy, evaluates complete rollouts independently of example accuracy and rejects policies that regress previously successful trajectories. The line-world demo uses two actions and a signed observation. Other finite worlds can be supplied through the Python World API. This is model-based policy synthesis, not open-world reinforcement learning. Boolean predicate composition is supported by the program grammar.
