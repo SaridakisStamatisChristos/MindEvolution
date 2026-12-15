@@ -1,0 +1,3 @@
+{
+  "agent.py": "def solve(x):\n    return {'sum': sum(x), 'squares': [v*v for v in x]}\n\ndef rewrite(context):\n    return []\n"
+}

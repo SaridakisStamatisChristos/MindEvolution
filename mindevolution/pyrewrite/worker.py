@@ -32,6 +32,10 @@ def main():
                 result = module.rewrite(request["context"])
             elif operation == "invent":
                 result = module.invent(request["context"])
+            elif operation == "world_sample":
+                result = module.sample(request["seed"], request["count"])
+            elif operation == "world_answer":
+                result = [module.answer(x) for x in request["inputs"]]
             else:
                 raise ValueError("unknown operation")
         print(json.dumps({"result": result}, separators=(",", ":"), allow_nan=False))

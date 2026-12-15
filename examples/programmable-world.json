@@ -1,0 +1,35 @@
+{
+  "reference": {
+    "agent.py": "import random\n\ndef sample(seed, count):\n    rng = random.Random(seed)\n    return [[n, n+1, n+2] for n in rng.sample(range(100, 100000), count)]\n\ndef answer(x):\n    return {'sum': sum(x), 'squares': [v*v for v in x]}\n"
+  },
+  "fixtures": [
+    [
+      [
+        1,
+        2,
+        3
+      ],
+      {
+        "sum": 6,
+        "squares": [
+          1,
+          4,
+          9
+        ]
+      }
+    ],
+    [
+      [
+        0,
+        -2
+      ],
+      {
+        "sum": -2,
+        "squares": [
+          0,
+          4
+        ]
+      }
+    ]
+  ]
+}
