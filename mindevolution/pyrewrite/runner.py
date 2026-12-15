@@ -144,3 +144,12 @@ class DockerRunner:
             return tuple(Genome.from_data(item) for item in raw)
         except (ValueError,UnicodeError) as exc:
             raise RunError("invalid candidate genome") from exc
+
+    def json_solve(self, genome: Genome, inputs: tuple) -> tuple:
+        raw = self._invoke(genome,"json_solve",inputs=inputs)
+        if type(raw) is not list or len(raw) != len(inputs):
+            raise RunError("invalid structured result count")
+        return tuple(raw)
+
+    def invent(self, genome: Genome, context: dict):
+        return self._invoke(genome,"invent",context=context)

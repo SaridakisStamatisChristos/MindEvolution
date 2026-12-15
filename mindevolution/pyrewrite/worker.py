@@ -20,12 +20,18 @@ def main():
         # Keep the protocol stream distinct from ordinary diagnostic prints.
         with open("/dev/null", "w") as sink, contextlib.redirect_stdout(sink):
             module = importlib.import_module("agent")
-            if not callable(module.solve) or not callable(module.rewrite):
-                raise TypeError("agent.py must expose solve and rewrite")
-            if request["operation"] == "solve":
+            operation = request["operation"]
+            if operation in ("solve","rewrite","json_solve"):
+                if not callable(module.solve) or not callable(module.rewrite):
+                    raise TypeError("agent.py must expose solve and rewrite")
+            if operation == "solve":
                 result = [module.solve(tuple(x)) for x in request["inputs"]]
-            elif request["operation"] == "rewrite":
+            elif operation == "json_solve":
+                result = [module.solve(x) for x in request["inputs"]]
+            elif operation == "rewrite":
                 result = module.rewrite(request["context"])
+            elif operation == "invent":
+                result = module.invent(request["context"])
             else:
                 raise ValueError("unknown operation")
         print(json.dumps({"result": result}, separators=(",", ":"), allow_nan=False))
