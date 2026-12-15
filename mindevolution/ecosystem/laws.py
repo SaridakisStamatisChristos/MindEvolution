@@ -110,8 +110,11 @@ def winning_move(graph):
         winning[i]=any(not winning[v] for v in edges[i])
     return min((v for v in edges[s] if not winning[v]),default=-1)
 
-def sample(schema,rng,depth=0):
-    if depth>12 or type(schema) is not list or not schema:
+def sample(schema,rng,depth=0,budget=None):
+    if budget is None:
+        budget=[4096]
+    budget[0]-=1
+    if budget[0]<0 or depth>12 or type(schema) is not list or not schema:
         raise LawError("invalid input schema")
     k,*args=schema
     if k=="int" and len(args)==2:
@@ -130,12 +133,12 @@ def sample(schema,rng,depth=0):
         child,lo,hi=args
         if not 0<=int_value(lo)<=int_value(hi)<=64:
             raise LawError("invalid array interval")
-        return [sample(child,rng,depth+1) for _ in range(rng.randint(lo,hi))]
+        return [sample(child,rng,depth+1,budget) for _ in range(rng.randint(lo,hi))]
     if k=="record" and len(args)==1:
         fields=args[0]
         if type(fields) is not dict or not 1<=len(fields)<=16:
             raise LawError("invalid record schema")
-        return {key:sample(fields[key],rng,depth+1) for key in sorted(fields)}
+        return {key:sample(fields[key],rng,depth+1,budget) for key in sorted(fields)}
     if k=="choice" and len(args)==1:
         values=args[0]
         if type(values) is not list or not 1<=len(values)<=64:
