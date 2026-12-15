@@ -54,3 +54,12 @@ The separate open-ended campaign engine adds procedural tasks, population compet
     docker pull python:3.13-slim
     python -m mindevolution.openended init
     python -m mindevolution.openended run --rounds 6
+
+## Co-evolution ecosystem research
+
+A fourth engine evolves both computational worlds and Python solver/teacher populations.
+See [the ecosystem guide](docs/COEVOLUTION_ECOSYSTEM.md).
+
+    docker pull python:3.13-slim
+    python -m mindevolution.ecosystem init
+    python -m mindevolution.ecosystem run --rounds 20
