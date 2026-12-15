@@ -4,10 +4,23 @@ from __future__ import annotations
 from dataclasses import dataclass
 from fractions import Fraction
 import hashlib
+import json
 
 from ..pyrewrite.genome import Genome
 from ..pyrewrite.runner import RunError
 from .laws import canonical,validate_value,LawError
+
+def distance(a,b):
+    """Tree edit surrogate used only to break ties between exact scores."""
+    if canonical(a)==canonical(b):
+        return 0
+    if type(a) is list and type(b) is list:
+        return abs(len(a)-len(b))+sum(distance(x,y) for x,y in zip(a,b))
+    if type(a) is dict and type(b) is dict:
+        return len(a.keys()^b.keys())+sum(distance(a[k],b[k]) for k in a.keys()&b.keys())
+    if type(a) in (int,float) and type(b) in (int,float):
+        return 1+min(1000000,int(abs(a-b)*100))
+    return 1
 
 def seed_for(seed,namespace,generation,index=0):
     return int.from_bytes(hashlib.sha256(f"{seed}:{namespace}:{generation}:{index}".encode()).digest()[:8],"big")
@@ -69,14 +82,15 @@ class Evidence:
     holdout_correct: int
     total: int
     holdout_mask: tuple[bool,...]
+    structural_error: int = 0
 
     @property
     def key(self):
-        return (self.holdout_correct,self.train_correct,-self.genome.byte_size,self.genome.digest)
+        return (self.holdout_correct,self.train_correct,-self.structural_error,-self.genome.byte_size,self.genome.digest)
 
     def data(self):
         return {"genome":self.genome.digest,"train":self.train_correct,"holdout":self.holdout_correct,
-                "total":self.total,"source_bytes":self.genome.byte_size}
+                "total":self.total,"structural_error":self.structural_error,"source_bytes":self.genome.byte_size}
 
 def evaluate(meter,genome,train,holdout):
     rows=train+holdout
@@ -84,7 +98,8 @@ def evaluate(meter,genome,train,holdout):
     expected=tuple(canonical(y) for _,y in rows)
     correct=tuple(a==b for a,b in zip(signature,expected))
     n=len(train)
-    return Evidence(genome,signature[:n],sum(correct[:n]),sum(correct[n:]),len(holdout),correct[n:])
+    error=sum(distance(json.loads(a),y) for a,(_,y) in zip(signature,rows))
+    return Evidence(genome,signature[:n],sum(correct[:n]),sum(correct[n:]),len(holdout),correct[n:],error)
 
 def audit(meter,genome,rows):
     predicted=meter.predict(genome,rows)
@@ -120,7 +135,7 @@ def adapt(meter,genome,train,holdout,external,*,seed,budget,limit):
                 score=evaluate(meter,g,train,holdout)
             except (RunError,LawError):
                 continue
-            if (score.key[:3]>best.key[:3] and
+            if (score.key[:4]>best.key[:4] and
                     all(not old or new for old,new in zip(initial.holdout_mask,score.holdout_mask))):
                 best=score
         after=audit(meter,best.genome,external)

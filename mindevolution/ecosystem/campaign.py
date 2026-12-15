@@ -28,7 +28,7 @@ class Config:
                                                self.initial_population,self.proposals)):
             raise ValueError("configuration must use integers")
         if not (64<=self.calls and 2<=self.samples<=32 and 32<=self.search<=10000 and
-                8<=self.memory and 1<=self.initial_population<=self.capacity and 1<=self.proposals<=4):
+                8<=self.memory and 1<=self.proposals<=4 and 1<=self.initial_population<=self.capacity):
             raise ValueError("invalid resource configuration")
     @property
     def capacity(self):
@@ -153,8 +153,8 @@ class Store:
                  "report":json.loads(r["report"])} for r in
                 self.db.execute("SELECT id,parent,digest,report FROM eco_revisions ORDER BY id")]
 
-def splits(world,seed,n):
-    rows=world.cases(seed,n*3)
+def splits(world,seed,n,*,exclude=()):
+    rows=world.cases(seed,n*3,exclude=exclude)
     return rows[:n],rows[n:2*n],rows[2*n:]
 
 def structure(world):
@@ -254,8 +254,8 @@ class Ecosystem:
             raise RunError("no valid world; prior checkpoint preserved")
         _,world,(train,holdout,external),pre=max(valid,key=lambda x:x[0])
         # Preserve a second, distinct rule for paired learner evaluation.
-        alternate=next((x for x in sorted(valid,key=lambda x:x[0],reverse=True)
-                        if x[1].id!=world.id),None)
+        alternates=[x for x in valid if x[1].id!=world.id]
+        alternate=min(alternates,key=lambda x:seed_for(s.seed,"meta-world:"+x[1].id,s.generation)) if alternates else None
         meter.ceiling=cfg.calls-24
         transfers=donors(s.learner,s.archive,min(s.target,4))
         pool=list({g.digest:g for g in (s.learner,*s.solvers,*transfers)}.values())
@@ -274,6 +274,7 @@ class Ecosystem:
             offer(g)
         parents=select(scores.values(),s.target)
         if not parents: raise RunError("no executable solver; checkpoint preserved")
+        parent_best=max(e.holdout_correct for e in scores.values())
         # Give recombined memory carriers a chance to generate children even
         # when their current task-local score is not yet competitive.
         carriers=[scores[g.digest] for g in transfers if g.digest in scores and
@@ -305,9 +306,10 @@ class Ecosystem:
         challenger=next((e.genome for e in selected if e.genome.digest!=learner.digest and
                          any(p["child"]==e.genome.digest for p in lineage)),None)
         if alternate is not None and challenger is not None and meter.remaining>=18:
-            _,other,_,_=alternate
+            _,other,prior,_=alternate
             try:
-                fresh=splits(other,seed("meta"),cfg.samples)
+                fresh=splits(other,seed("meta"),cfg.samples,
+                             exclude=tuple(x for group in prior for x,_ in group))
                 meta=paired_meta(meter,learner,challenger,fresh,seed=seed("meta-rewrite"),
                                  budget=cfg.search,limit=1)
                 meta["world"]=other.id
@@ -319,8 +321,8 @@ class Ecosystem:
             archive=remember(archive,Discovery(world,champion.genome,s.generation),cfg.memory)
         visits[world.id]=visits.get(world.id,0)+1
         # Give teachers credit for measured learning progress, not mere failure.
-        reward=(max(0,champion.holdout_correct-pre) if external_valid else 0)
-        if external_valid and external_correct==cfg.samples and pre<cfg.samples:
+        reward=(max(0,champion.holdout_correct-parent_best) if external_valid else 0)
+        if external_valid and external_correct==cfg.samples and parent_best<cfg.samples:
             reward+=1
         target=s.target
         if external_correct<cfg.samples and meter.used<cfg.calls*9//10:
@@ -341,7 +343,7 @@ class Ecosystem:
                     teachers,world_pool,archive,tuple(sorted(visits.items())),target,teacher_target)
         report={"kind":"generation","generation":s.generation,"world":world.data(),"world_id":world.id,
                 "teacher":origins[world.id],"teacher_reward":reward,"generated_valid":generated,
-                "teacher_offspring":len(teacher_children),"pre":pre,"champion":champion.data(),
+                "teacher_offspring":len(teacher_children),"pre":pre,"parent_best":parent_best,"champion":champion.data(),
                 "external":{"valid":external_valid,"correct":external_correct,"total":cfg.samples},
                 "meta":meta,"transfers":[g.digest for g in transfers],"lineage":lineage,
                 "solver_target":target,"teacher_target":teacher_target,"archive":len(archive),

@@ -25,6 +25,7 @@ def initial_worlds():
 
 SOLVER = r'''import itertools
 import json
+import importlib
 from collections import deque
 
 STRATEGY = "compact"
@@ -71,6 +72,17 @@ def rewrite(context):
         keys=set(xs[0]).intersection(*(set(x) for x in xs[1:]))
         for k in sorted(keys):
             expressions.append("x["+repr(k)+"]")
+    memory_names=[]
+    for name in sorted(files):
+        if name.startswith("memory_") and name.endswith(".py") and "/" not in name:
+            module=name[:-3]
+            try:
+                donor=importlib.import_module(module)
+                if callable(donor.solve):
+                    memory_names.append(module)
+                    expressions.append(f"{module}.solve(x)")
+            except Exception:
+                continue
     for e in tuple(expressions):
         if e in ("x","None","0","False","[]","''") and e!="x":
             continue
@@ -84,6 +96,7 @@ def rewrite(context):
     ranked=[]
     helpers={"abs":abs,"min":min,"max":max,"sum":sum,"len":len,"sorted":sorted,
              "canonical":canonical,"path":path,"game":game}
+    helpers.update({name:importlib.import_module(name) for name in memory_names})
     def offer(e):
         if e in seen or len(seen)>=budget or len(e)>1024:
             return
@@ -93,7 +106,7 @@ def rewrite(context):
             values=tuple(canonical(eval(code,helpers,{"x":x})) for x in xs)
             if any(len(v)>16000 for v in values):
                 return
-        except (ValueError,TypeError,KeyError,IndexError,ArithmeticError,NameError):
+        except Exception:
             return
         old=signatures.get(values)
         if old is not None and (len(old),old)<=(len(e),e):
@@ -139,7 +152,8 @@ def rewrite(context):
     result=[]
     for i,(_,expr) in enumerate(ranked[:3]):
         new=dict(files)
-        new["policy.py"]="from learner import canonical,path,game\ndef solve(x):\n    return "+expr+"\n"
+        imports="".join("import "+name+"\n" for name in memory_names if name in expr)
+        new["policy.py"]="from learner import canonical,path,game\n"+imports+"def solve(x):\n    return "+expr+"\n"
         if i==0:
             alternative="wide" if STRATEGY=="compact" else "compact"
             new["learner.py"]=files["learner.py"].replace(

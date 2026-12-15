@@ -52,7 +52,8 @@ def choose_teachers(parents,children,capacity,rewarded=None,reward=0):
     updated=[Teacher(p.genome,p.credit+(reward if p.genome.digest==rewarded else 0),p.age+1)
              for p in parents]
     ranked=sorted(updated,key=lambda p:(p.credit,-p.age,p.genome.digest),reverse=True)
-    fresh=sorted(children,key=lambda t:t.genome.digest)
+    parent_ids={t.genome.digest for t in parents}
+    fresh=sorted((t for t in children if t.genome.digest not in parent_ids),key=lambda t:t.genome.digest)
     result=[]
     # Preserve the best experienced teacher, then reserve exploration slots.
     order=([ranked[0]] if ranked else [])+fresh+ranked[1:]

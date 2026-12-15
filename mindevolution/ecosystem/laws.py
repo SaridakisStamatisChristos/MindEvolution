@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 import random
+import math
 
 class LawError(ValueError):
     pass
@@ -30,9 +31,9 @@ def validate_value(value):
             raise LawError("JSON structure exceeds resource budget")
         if x is None or type(x) is bool:
             continue
-        if type(x) is int:
-            if abs(x)>10**12:
-                raise LawError("integer outside numeric domain")
+        if type(x) in (int,float):
+            if (type(x) is float and not math.isfinite(x)) or abs(x)>10**12:
+                raise LawError("number outside numeric domain")
         elif type(x) is str:
             if len(x)>4096:
                 raise LawError("string exceeds resource budget")
@@ -56,6 +57,11 @@ def equal(a,b):
 def int_value(x):
     if type(x) is not int:
         raise LawError("integer required")
+    return x
+
+def number(x):
+    if type(x) not in (int,float):
+        raise LawError("number required")
     return x
 
 def seq(x):
@@ -122,6 +128,11 @@ def sample(schema,rng,depth=0,budget=None):
         if not -10**6<=lo<=hi<=10**6:
             raise LawError("invalid integer interval")
         return rng.randint(lo,hi)
+    if k=="decimal" and len(args)==3:
+        lo,hi,scale=map(int_value,args)
+        if not -10**6<=lo<=hi<=10**6 or not 1<=scale<=10000:
+            raise LawError("invalid decimal grid")
+        return rng.randint(lo,hi)/scale
     if k=="bool" and not args:
         return bool(rng.randrange(2))
     if k=="text" and len(args)==3:
@@ -211,7 +222,7 @@ def evaluate(rule, value, *, fuel=20000):
                 return obj[key]
             raise LawError("invalid projection")
         if op in ("add","sub","mul","mod","div","lt") and len(v)==2:
-            x,y=map(int_value,v)
+            x,y=map(number,v)
             if op=="add": return validate_value(x+y)
             if op=="sub": return validate_value(x-y)
             if op=="mul": return validate_value(x*y)
@@ -220,13 +231,13 @@ def evaluate(rule, value, *, fuel=20000):
             return x<y
         if op=="eq" and len(v)==2: return equal(*v)
         if op=="not" and len(v)==1: return not bool_value(v[0])
-        if op=="abs" and len(v)==1: return abs(int_value(v[0]))
+        if op=="abs" and len(v)==1: return abs(number(v[0]))
         if op=="len" and len(v)==1 and type(v[0]) in (str,list,dict): return len(v[0])
         if op=="reverse" and len(v)==1: return seq(v[0])[::-1]
         if op=="sort" and len(v)==1:
             a=seq(v[0])
             return sorted(a,key=canonical)
-        if op=="sum" and len(v)==1: return validate_value(sum(map(int_value,seq(v[0]))))
+        if op=="sum" and len(v)==1: return validate_value(sum(map(number,seq(v[0]))))
         if op=="concat" and len(v)==2 and type(v[0]) is type(v[1]) and type(v[0]) in (str,list):
             return validate_value(v[0]+v[1])
         if op=="path" and len(v)==1: return shortest_path(v[0])
@@ -254,14 +265,14 @@ class Challenge:
     def data(self): return json.loads(self.encoding)
     @property
     def id(self): return hashlib.sha256(self.encoding.encode()).hexdigest()
-    def cases(self,seed,count):
+    def cases(self,seed,count,*,exclude=()):
         if not 6<=count<=96:
             raise LawError("invalid evaluation sample budget")
         rng=random.Random(seed)
         spec=self.data()
-        seen=set()
+        seen={canonical(x) for x in exclude}
         rows=[]
-        for _ in range(count*24):
+        for _ in range(count*48):
             x=validate_value(sample(spec["schema"],rng))
             key=canonical(x)
             if key in seen: continue
@@ -270,4 +281,6 @@ class Challenge:
             if len(rows)==count: break
         if len(rows)!=count or len({canonical(y) for _,y in rows})<2:
             raise LawError("insufficient input or output diversity")
+        if all(equal(x,y) for x,y in rows):
+            raise LawError("identity-only challenge is trivial")
         return tuple(rows)
