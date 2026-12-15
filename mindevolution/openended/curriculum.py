@@ -76,6 +76,13 @@ def make_task(family: str, level: int, seed: int) -> Task:
         points = points[:48]
     else:
         points = set()
+        if family=="navigation":
+            # Include vertical-axis states, otherwise random sampling rarely
+            # exposes both branches of a 2D navigation policy.
+            while len(points)<12:
+                y=rng.randint(-span,span)
+                if y:
+                    points.add((0,y))
         while len(points)<48:
             point = tuple(rng.randint(-span,span) for _ in range(width))
             if family != "navigation" or point != (0,0):

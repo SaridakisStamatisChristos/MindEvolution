@@ -122,13 +122,17 @@ def retain_archive(entries, capacity=24):
             cells[niche]=entry
     return tuple(sorted(cells.values(),key=lambda e:(quality(e),e.family,e.level),reverse=True)[:capacity])
 
-def transfer_candidates(learner, archive, family, limit=2):
+def transfer_candidates(learner, archive, family, limit=4):
     """Reuse complete genomes, then try independent module-level recombination.
 
     No assumption of compatibility: each transferred genome must pass evaluation.
     """
     ranked = sorted(archive,key=lambda e:(e.family==family,Fraction(e.correct,e.total),
                                             e.generation,e.genome.digest),reverse=True)
+    # Reserve one donor opportunity for cross-family transfer when available.
+    cross=next((e for e in ranked if e.family!=family),None)
+    if cross is not None and ranked and ranked[0].family==family:
+        ranked=[ranked[0],cross,*[e for e in ranked[1:] if e!=cross]]
     result,seen = [],{learner.digest}
     for entry in ranked:
         if len(result)>=limit:
@@ -138,12 +142,17 @@ def transfer_candidates(learner, archive, family, limit=2):
             result.append(entry.genome)
         if len(result)>=limit:
             break
-        # The standard bootstrap uses a separable policy module. Custom genomes
-        # can still be transferred as complete bundles.
+        # Combine donor computational modules with the learner's own entrypoint
+        # and rewriter; arbitrary custom module layouts are validated by execution.
         base,donor = learner.data(),entry.genome.data()
-        if "policy.py" in base and "policy.py" in donor:
-            base["policy.py"]=donor["policy.py"]
-            candidate=Genome.from_data(base)
+        transferable=[name for name in donor if name not in ("agent.py","evolver.py")]
+        for name in transferable:
+            base[name]=donor[name]
+        if transferable:
+            try:
+                candidate=Genome.from_data(base)
+            except ValueError:
+                continue
             if candidate.digest not in seen:
                 seen.add(candidate.digest)
                 result.append(candidate)

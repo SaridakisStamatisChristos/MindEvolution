@@ -13,7 +13,7 @@ import sqlite3
 
 from ..pyrewrite.genome import Genome
 from ..pyrewrite.runner import RunError
-from ..pyrewrite.seed import seed_genome
+from .bootstrap import bootstrap
 from .curriculum import Curriculum,derive_seed,navigation_rollout
 from .population import (ArchiveEntry,checked_solve,evaluate,external_score,
                          retain_archive,select_population,transfer_candidates)
@@ -150,8 +150,11 @@ class Campaign:
 
     def initialize(self,*,seed=17,config=None,genome=None):
         config=Config() if config is None else config
-        learner=seed_genome() if genome is None else genome
-        state=State(Curriculum(seed),config,learner,(learner,),(),self.image)
+        learner=bootstrap() if genome is None else genome
+        population=(learner,)
+        if genome is None:
+            population=tuple(bootstrap(s) for s in ("beam","predicates","conditional")[:config.population])
+        state=State(Curriculum(seed),config,learner,population,(),self.image)
         self.store.initialize(state)
         return self.status()
 
@@ -224,8 +227,12 @@ class Campaign:
                                len(task.goal.holdout),cur.generation)),config.archive_capacity)
         # Compare a changed source strategy as a whole learning system,
         # not merely its score on the current task. Meta tasks use a separate seed namespace.
+        def strategy_changed(genome):
+            old,new=state.learner.data(),genome.data()
+            return any(old.get(name)!=new.get(name) for name in set(old)|set(new)
+                       if name!="policy.py")
         challenger=next((e.genome for e in selected if e.genome.digest in proposed and
-                         e.genome.digest!=state.learner.digest),None)
+                         e.genome.digest!=state.learner.digest and strategy_changed(e.genome)),None)
         meta=None
         learner=state.learner
         if challenger is not None:
