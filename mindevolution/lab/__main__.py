@@ -8,7 +8,7 @@ import sys
 from ..pyrewrite import DockerRunner,Genome,RunError
 from ..pyrewrite.genome import MAX_WIRE
 from ..programmable.world import ApprovedWorld
-from ..wholeapp.bootstrap import seed_genome
+from .bootstrap import seed_genome
 from .bank import Bank,demo_bank,world_group
 from .controller import Laboratory,LabStore
 
