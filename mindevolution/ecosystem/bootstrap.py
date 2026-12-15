@@ -29,6 +29,7 @@ import importlib
 from collections import deque
 
 STRATEGY = "compact"
+DEPTH = 2
 def canonical(x):
     return json.dumps(x,sort_keys=True,separators=(",",":"),ensure_ascii=True)
 def path(g):
@@ -136,7 +137,36 @@ def rewrite(context):
                 offer(f"({a})*({e})+({b})")
         except (ValueError,TypeError,KeyError,IndexError,ArithmeticError,NameError,StopIteration):
             continue
-    for _ in range(2 if STRATEGY=="compact" else 3):
+    # Synthesize structured outputs by learning each field or position from
+    # the same examples, then composing the independently fitted expressions.
+    def fit_columns(columns,construct):
+        if not columns:
+            return
+        pool=list(dict.fromkeys([e for _,e in ranked]+expressions))
+        vectors=[]
+        for e in pool[:200]:
+            try:
+                code=compile(e,"<component>","eval")
+                vectors.append((e,tuple(canonical(eval(code,helpers,{"x":x})) for x in xs)))
+            except Exception:
+                continue
+        selected=[]
+        for col in columns:
+            expected=tuple(canonical(v) for v in col)
+            found=[e for e,v in vectors if v==expected]
+            if not found:
+                return
+            selected.append(min(found,key=lambda e:(len(e),e)))
+        offer(construct(selected))
+    outputs=[y for _,y in rows]
+    if outputs and all(type(y) is dict and set(y)==set(outputs[0]) for y in outputs):
+        keys=sorted(outputs[0])
+        fit_columns([[y[k] for y in outputs] for k in keys],
+                    lambda es:"{"+",".join(repr(k)+":"+e for k,e in zip(keys,es))+"}")
+    if outputs and all(type(y) is list and len(y)==len(outputs[0]) for y in outputs):
+        fit_columns([[y[i] for y in outputs] for i in range(len(outputs[0]))],
+                    lambda es:"["+",".join(es)+"]")
+    for _ in range(DEPTH if STRATEGY=="compact" else DEPTH+1):
         if ranked and ranked[0][0][0]==len(rows):
             break
         pool=list(dict.fromkeys([e for _,e in ranked[:8]]+expressions[:20]+[str(i) for i in range(-4,5)]))
@@ -157,7 +187,8 @@ def rewrite(context):
         if i==0:
             alternative="wide" if STRATEGY=="compact" else "compact"
             new["learner.py"]=files["learner.py"].replace(
-                f'STRATEGY = "{STRATEGY}"',f'STRATEGY = "{alternative}"',1)
+                f'STRATEGY = "{STRATEGY}"',f'STRATEGY = "{alternative}"',1).replace(
+                f"DEPTH = {DEPTH}\n",f"DEPTH = {DEPTH+1}\n",1)
         result.append(new)
     return result
 '''
@@ -173,11 +204,12 @@ TEACHER = r'''import copy
 import random
 
 MODE = "compose"
+REVISION = 0
 def invent(context):
     rng=random.Random(context["seed"])
     parents=context["worlds"]
     results=[]
-    for parent in rng.sample(parents,min(3,len(parents))):
+    for parent in rng.sample(parents,min(context["proposal_limit"],len(parents))):
         spec=copy.deepcopy(parent)
         rule=spec["rule"]
         schema=spec["schema"]
@@ -187,7 +219,7 @@ def invent(context):
                                 ["record",{"answer":rule,"observation":["input"]}],
                                 ["eq",rule,["input"]]])
             spec["rule"]=wrapped
-        else:
+        elif MODE=="structure":
             # Evolve input structure and lift the existing rule into a field.
             def lift(node):
                 if type(node) is dict:
@@ -201,15 +233,39 @@ def invent(context):
                 return node
             spec["schema"]=["record",{"payload":schema,"noise":["int",-10,10]}]
             spec["rule"]=lift(rule)
+        elif MODE=="recombine":
+            # Cross two unrelated worlds by constructing a joint observation
+            # and returning the independently computed subproblem answers.
+            other=copy.deepcopy(rng.choice(parents))
+            def project(node,field):
+                if type(node) is dict:
+                    return {k:project(v,field) for k,v in node.items()}
+                if type(node) is list:
+                    if node==["input"]:
+                        return ["get",["input"],["literal",field]]
+                    if node and node[0]=="literal":
+                        return node
+                    return [project(v,field) for v in node]
+                return node
+            spec["schema"]=["record",{"left":schema,"right":other["schema"]}]
+            spec["rule"]=["record",{"left":project(rule,"left"),
+                                    "right":project(other["rule"],"right")}]
+        else:
+            # Evolve a simulation rule over a new state initialized by the
+            # parent computation. The iteration horizon is heritable.
+            spec["rule"]=["iterate",rule,["literal",1+REVISION%7],
+                          ["list",["var","state"]]]
         results.append(spec)
-    # The teacher's strategy source is itself inherited and modified.
+    # Self-modification produces genuinely distinct source descendants.
     child=dict(context["files"])
-    alternative="structure" if MODE=="compose" else "compose"
-    child["agent.py"]=child["agent.py"].replace(f'MODE = "{MODE}"',f'MODE = "{alternative}"',1)
+    modes=["compose","structure","recombine","simulate"]
+    alternative=modes[(modes.index(MODE)+1+rng.randrange(3))%len(modes)]
+    child["agent.py"]=child["agent.py"].replace(f'MODE = "{MODE}"',f'MODE = "{alternative}"',1).replace(
+        f"REVISION = {REVISION}\n",f"REVISION = {REVISION+1}\n",1)
     return {"challenges":results,"offspring":[child]}
 '''
 
 def teacher(mode="compose"):
-    if mode not in ("compose","structure"):
+    if mode not in ("compose","structure","recombine","simulate"):
         raise ValueError("unknown seed teacher")
     return Genome.from_data({"agent.py":TEACHER.replace('MODE = "compose"',f'MODE = "{mode}"',1)})

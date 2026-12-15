@@ -331,7 +331,9 @@ class Ecosystem:
             target=max(1,target-1)
         teacher_target=s.teacher_target
         generated=sum(origins[w.id] is not None for _,w,_,_ in valid)
-        if generated and reward>0: teacher_target=min(cfg.capacity,teacher_target+1)
+        new_valid=sum(origins[w.id] is not None and w.id not in {old.id for old in s.worlds}
+                      for _,w,_,_ in valid)
+        if new_valid and reward>0: teacher_target=min(cfg.capacity,teacher_target+1)
         elif not generated: teacher_target=max(1,teacher_target-1)
         teachers=choose_teachers(s.teachers,teacher_children,teacher_target,origins[world.id],reward)
         # Keep new valid worlds, selected rule, and older worlds within memory capacity.
@@ -343,10 +345,12 @@ class Ecosystem:
                     teachers,world_pool,archive,tuple(sorted(visits.items())),target,teacher_target)
         report={"kind":"generation","generation":s.generation,"world":world.data(),"world_id":world.id,
                 "teacher":origins[world.id],"teacher_reward":reward,"generated_valid":generated,
-                "teacher_offspring":len(teacher_children),"pre":pre,"parent_best":parent_best,"champion":champion.data(),
+                "teacher_offspring":len(teacher_children),"novel_worlds":new_valid,"pre":pre,"parent_best":parent_best,"champion":champion.data(),
                 "external":{"valid":external_valid,"correct":external_correct,"total":cfg.samples},
                 "meta":meta,"transfers":[g.digest for g in transfers],"lineage":lineage,
                 "solver_target":target,"teacher_target":teacher_target,"archive":len(archive),
+                "solver_population":len(survivors),"teacher_population":len(teachers),
+                "teacher_population_digests":[t.genome.digest for t in teachers],
                 "evaluated":len(scores),"calls":meter.used,"call_limit":cfg.calls,"failures":failures}
         new=self.store.commit(rid,state,report)
         return {"checkpoint":new,**report}
