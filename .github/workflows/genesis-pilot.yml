@@ -1,0 +1,78 @@
+name: Genesis comparative research pilot
+on:
+  push:
+    branches: [research/genesis-experimental-campaign]
+    paths:
+      - 'research/genesis/**'
+      - '.github/workflows/genesis-pilot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    name: ${{ matrix.edition.id }} seed ${{ matrix.seed }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        seed: [17, 83]
+        edition:
+          - {id: V1, sha: c9628cbd028783949903a0977149cf83dc8e8159}
+          - {id: V2, sha: 48057c2c8b371d21dc05b9ea4b6d58a575b7e49c}
+          - {id: V3, sha: ed6b79ea0e829b0f719ee9f040eb4653910872f3}
+          - {id: V4, sha: 2a69b5a0f401fb16301ec5c94bfc372a2b7c9504}
+          - {id: V5, sha: 525a0c5c64fee01c2fe7622f096bbc8fd66bc498}
+          - {id: V6, sha: d5bb023b15855755eb6463873c0fb7eb2c1a7862}
+          - {id: V7, sha: 1e23270252d2f5303c6fcfe29d79871f2376158b}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.edition.sha }}
+          persist-credentials: false
+          path: snapshot
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - if: matrix.edition.id != 'V1'
+        run: docker pull python:3.13-slim
+      - run: python campaign/research/genesis/pilot.py --edition "${{ matrix.edition.id }}" --seed "${{ matrix.seed }}" --snapshot snapshot --output evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-${{ matrix.edition.id }}-${{ matrix.seed }}
+          path: evidence/
+          retention-days: 30
+  aggregate:
+    if: always()
+    needs: pilot
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m unittest discover -s research/genesis -p 'test_*.py' -v
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: genesis-V*
+          path: downloaded
+      - run: |
+          python research/genesis/analyze.py downloaded summary
+      - if: always()
+        run: |
+          if [ -f summary/summary.md ]; then cat summary/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-summary
+          path: summary/
+          retention-days: 30

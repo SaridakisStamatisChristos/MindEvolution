@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "experiment": "genesis-teachers-v1",
+  "snapshot": "2a69b5a0f401fb16301ec5c94bfc372a2b7c9504",
+  "parent_runs": [
+    49551436557,
+    49565664108
+  ],
+  "seeds": [
+    101,
+    211,
+    307
+  ],
+  "modes": [
+    "compose",
+    "structure",
+    "recombine",
+    "simulate"
+  ],
+  "initial_world_count": 8,
+  "worlds_per_teacher": 2,
+  "samples_per_split": 8,
+  "search_budget": 5000,
+  "proposal_limit": 2,
+  "calls_per_world": 15,
+  "timeout_seconds": 15
+}

@@ -1,0 +1,68 @@
+name: Genesis structural complexity study
+on:
+  push:
+    branches: [research/genesis-experimental-campaign]
+    paths:
+      - 'research/genesis_complexity/**'
+      - '.github/workflows/genesis-complexity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  experiment:
+    name: Complexity seed ${{ matrix.seed }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        seed: [101, 211, 307]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: 2a69b5a0f401fb16301ec5c94bfc372a2b7c9504
+          persist-credentials: false
+          path: snapshot
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m unittest discover -s campaign/research/genesis_complexity -p 'test_*.py' -v
+      - run: docker pull python:3.13-slim
+      - run: python campaign/research/genesis_complexity/run.py --seed "${{ matrix.seed }}" --snapshot snapshot --output evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: complexity-${{ matrix.seed }}
+          path: evidence/
+          retention-days: 30
+  aggregate:
+    if: always()
+    needs: experiment
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: complexity-*
+          path: downloaded
+      - run: python research/genesis_complexity/analyze.py downloaded summary
+      - if: always()
+        run: |
+          if [ -f summary/summary.md ]; then cat summary/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: structural-study-summary
+          path: summary/
+          retention-days: 30

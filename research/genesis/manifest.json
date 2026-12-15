@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "editions": [
+    {
+      "id": "V1",
+      "sha": "c9628cbd028783949903a0977149cf83dc8e8159",
+      "scope": "symbolic synthesis"
+    },
+    {
+      "id": "V2",
+      "sha": "48057c2c8b371d21dc05b9ea4b6d58a575b7e49c",
+      "scope": "single-step Python source proposals"
+    },
+    {
+      "id": "V3",
+      "sha": "ed6b79ea0e829b0f719ee9f040eb4653910872f3",
+      "scope": "single-step learning trials"
+    },
+    {
+      "id": "V4",
+      "sha": "2a69b5a0f401fb16301ec5c94bfc372a2b7c9504",
+      "scope": "teacher-generated worlds and single-step solver adaptation"
+    },
+    {
+      "id": "V5",
+      "sha": "525a0c5c64fee01c2fe7622f096bbc8fd66bc498",
+      "scope": "operator-approved reference assessment"
+    },
+    {
+      "id": "V6",
+      "sha": "d5bb023b15855755eb6463873c0fb7eb2c1a7862",
+      "scope": "whole-application proposal and migration qualification"
+    },
+    {
+      "id": "V7",
+      "sha": "1e23270252d2f5303c6fcfe29d79871f2376158b",
+      "scope": "reviewed-source architecture batch"
+    }
+  ],
+  "seeds": [
+    17,
+    83
+  ],
+  "limits": {
+    "search_budget": 5000,
+    "proposal_limit": 4,
+    "lab_rounds": 2,
+    "lab_calls": 120,
+    "timeout_seconds": 15
+  },
+  "experiment": "genesis-pilot-v1",
+  "note": "Independent replicas, no unreviewed recursive application activation."
+}

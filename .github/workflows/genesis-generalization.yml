@@ -1,0 +1,73 @@
+name: Genesis matched generalization research
+on:
+  push:
+    branches: [research/genesis-experimental-campaign]
+    paths:
+      - 'research/genesis_generalization/**'
+      - '.github/workflows/genesis-generalization.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  experiment:
+    name: ${{ matrix.edition.id }} seed ${{ matrix.seed }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        seed: [101, 211, 307]
+        edition:
+          - {id: V1, sha: c9628cbd028783949903a0977149cf83dc8e8159}
+          - {id: V2, sha: 48057c2c8b371d21dc05b9ea4b6d58a575b7e49c}
+          - {id: V3, sha: ed6b79ea0e829b0f719ee9f040eb4653910872f3}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: campaign
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.edition.sha }}
+          persist-credentials: false
+          path: snapshot
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - if: matrix.edition.id != 'V1'
+        run: docker pull python:3.13-slim
+      - run: python campaign/research/genesis_generalization/run.py --edition "${{ matrix.edition.id }}" --seed "${{ matrix.seed }}" --snapshot snapshot --output evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: generalization-${{ matrix.edition.id }}-${{ matrix.seed }}
+          path: evidence/
+          retention-days: 30
+  aggregate:
+    if: always()
+    needs: experiment
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m unittest discover -s research/genesis_generalization -p 'test_*.py' -v
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: generalization-V*
+          path: downloaded
+      - run: python research/genesis_generalization/analyze.py downloaded summary
+      - if: always()
+        run: |
+          if [ -f summary/summary.md ]; then cat summary/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: generalization-summary
+          path: summary/
+          retention-days: 30

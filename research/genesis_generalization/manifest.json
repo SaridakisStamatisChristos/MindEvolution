@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "experiment": "genesis-generalization-v1",
+  "parent_run": 49551436557,
+  "editions": [
+    {
+      "id": "V1",
+      "sha": "c9628cbd028783949903a0977149cf83dc8e8159"
+    },
+    {
+      "id": "V2",
+      "sha": "48057c2c8b371d21dc05b9ea4b6d58a575b7e49c"
+    },
+    {
+      "id": "V3",
+      "sha": "ed6b79ea0e829b0f719ee9f040eb4653910872f3"
+    }
+  ],
+  "seeds": [
+    101,
+    211,
+    307
+  ],
+  "tasks": [
+    "affine",
+    "cubic",
+    "distance",
+    "piecewise",
+    "predicate",
+    "quadratic"
+  ],
+  "split_size": 16,
+  "search_budget": 5000,
+  "proposal_limit": 4,
+  "timeout_seconds": 15,
+  "protocol": "One independently initialized synthesis trial per task. V2 and V3 share V2's original qualification function; selected proposals are evaluated in isolated containers only, never activated or reused as parents."
+}

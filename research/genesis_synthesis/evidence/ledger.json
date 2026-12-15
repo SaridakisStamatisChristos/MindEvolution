@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "repository": "SaridakisStamatisChristos/MindEvolution",
+  "scope": "Seven designated primary runs; excludes reruns and ordinary regression CI. Log excerpts are retrieved summaries, not complete raw artifacts.",
+  "runs": [
+    {
+      "campaign": "A",
+      "run_id": 49551436557,
+      "head_sha": "928a4538712268f5106e4803d45650d98d47d0e5",
+      "aggregate_job_id": 152567830307,
+      "successful_jobs": 15,
+      "excerpt": "research/genesis_synthesis/evidence/A.log",
+      "source": "https://github.com/SaridakisStamatisChristos/MindEvolution/actions/runs/49551436557"
+    },
+    {
+      "campaign": "BCD",
+      "run_id": 49565664108,
+      "head_sha": "a2675d81f12f50d75e30627c5130bf180889f697",
+      "aggregate_job_id": 152619447106,
+      "successful_jobs": 10,
+      "excerpt": "research/genesis_synthesis/evidence/BCD.log",
+      "source": "https://github.com/SaridakisStamatisChristos/MindEvolution/actions/runs/49565664108"
+    },
+    {
+      "campaign": "E",
+      "run_id": 49572556312,
+      "head_sha": "057b1019e30c874857f0b247b22d76d03f3e1362",
+      "aggregate_job_id": 152642863302,
+      "successful_jobs": 4,
+      "excerpt": "research/genesis_synthesis/evidence/E.log",
+      "source": "https://github.com/SaridakisStamatisChristos/MindEvolution/actions/runs/49572556312"
+    },
+    {
+      "campaign": "F",
+      "run_id": 49574562261,
+      "head_sha": "c007300c640d9aa5ee8c845289abfba1d6ad7424",
+      "aggregate_job_id": 152649666962,
+      "successful_jobs": 4,
+      "excerpt": "research/genesis_synthesis/evidence/F.log",
+      "source": "https://github.com/SaridakisStamatisChristos/MindEvolution/actions/runs/49574562261"
+    },
+    {
+      "campaign": "G",
+      "run_id": 49609785235,
+      "head_sha": "25a616b4f837d0205077cb553963222a70adaead",
+      "aggregate_job_id": 152776270554,
+      "successful_jobs": 4,
+      "excerpt": "research/genesis_synthesis/evidence/G.log",
+      "source": "https://github.com/SaridakisStamatisChristos/MindEvolution/actions/runs/49609785235"
+    },
+    {
+      "campaign": "H",
+      "run_id": 49622506891,
+      "head_sha": "c09b6c5d685b9f6833f8f981532073061cb36508",
+      "aggregate_job_id": 152823270048,
+      "successful_jobs": 7,
+      "excerpt": "research/genesis_synthesis/evidence/H.log",
+      "source": "https://github.com/SaridakisStamatisChristos/MindEvolution/actions/runs/49622506891"
+    },
+    {
+      "campaign": "I",
+      "run_id": 49637632469,
+      "head_sha": "da9091d6b5a5301da179d22b581e7fdbfc236fcd",
+      "aggregate_job_id": 152876215013,
+      "successful_jobs": 4,
+      "excerpt": "research/genesis_synthesis/evidence/I.log",
+      "source": "https://github.com/SaridakisStamatisChristos/MindEvolution/actions/runs/49637632469"
+    }
+  ]
+}

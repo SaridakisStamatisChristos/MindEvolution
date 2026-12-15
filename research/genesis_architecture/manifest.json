@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "experiment": "genesis-architecture-v1",
+  "parent_run": 49609785235,
+  "editions": [
+    {
+      "id": "V6",
+      "sha": "d5bb023b15855755eb6463873c0fb7eb2c1a7862",
+      "variants": [
+        0
+      ]
+    },
+    {
+      "id": "V7",
+      "sha": "1e23270252d2f5303c6fcfe29d79871f2376158b",
+      "variants": [
+        0,
+        1
+      ]
+    }
+  ],
+  "seeds": [
+    101,
+    211,
+    307
+  ],
+  "tasks": [
+    "len",
+    "max",
+    "min",
+    "sum"
+  ],
+  "timeout_seconds": 15,
+  "protocol": "Predefined architectural hypotheses, independent per-task roots, no source activation."
+}
