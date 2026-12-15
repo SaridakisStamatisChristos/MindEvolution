@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import threading
 import time
@@ -21,12 +22,19 @@ class DockerRunner:
             raise ValueError("timeout must be 1..120 seconds")
         self.image = image
         self.timeout = float(timeout)
+        self._identity = None
 
     def image_identity(self) -> str:
+        if self._identity is not None:
+            return self._identity
         try:
             p = subprocess.run(["docker", "image", "inspect", "--format", "{{.Id}}", self.image],
                                capture_output=True, text=True, timeout=10, check=True)
-            return p.stdout.strip()
+            identity = p.stdout.strip()
+            if not re.fullmatch(r'sha256:[a-f0-9]{64}',identity):
+                raise RunError('invalid Docker image identity')
+            self._identity = identity
+            return identity
         except (OSError, subprocess.SubprocessError) as exc:
             raise RunError("Docker image unavailable; provision it explicitly") from exc
 
@@ -44,7 +52,7 @@ class DockerRunner:
                    "--ulimit","core=0:0","--log-driver=none",
                    "--tmpfs","/tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777",
                    "--workdir=/tmp","--interactive","--entrypoint=python",
-                   self.image,"-I","-B","-c",WORKER]
+                   self.image_identity(),"-I","-B","-c",WORKER]
         try:
             process = subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                                        stderr=subprocess.PIPE)
