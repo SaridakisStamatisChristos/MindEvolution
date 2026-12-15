@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "experiment": "genesis-domains-v1",
+  "snapshot": "2a69b5a0f401fb16301ec5c94bfc372a2b7c9504",
+  "parent_run": 49574562261,
+  "seeds": [
+    101,
+    211,
+    307
+  ],
+  "tasks": [
+    "array_reverse",
+    "array_squares",
+    "graph_game",
+    "graph_path",
+    "positive_filter",
+    "record_sum",
+    "text_reverse",
+    "wrapped_sum"
+  ],
+  "samples_per_split": 8,
+  "search_budget": 5000,
+  "proposal_limit": 2,
+  "calls_per_trial": 19,
+  "timeout_seconds": 15
+}
