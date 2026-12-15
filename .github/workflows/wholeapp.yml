@@ -1,0 +1,30 @@
+name: Whole-application evolution qualification
+on:
+  push:
+    branches: [research/whole-application-evolution]
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m compileall -q mindevolution tests
+      - run: python -m unittest discover -s tests -v
+      - run: docker pull python:3.13-slim
+      - run: MIND_WHOLEAPP_DOCKER_TESTS=1 python -m unittest discover -s tests -p test_wholeapp.py -v
+      - run: |
+          python -m mindevolution.wholeapp --db wholeapp.sqlite3 init
+          python -m mindevolution.wholeapp --db wholeapp.sqlite3 act '{"op":"put","key":"persistent","value":42}'
+          python -m mindevolution.wholeapp --db wholeapp.sqlite3 propose > proposal.json
+          python -c "import json; p=json.load(open('proposal.json')); assert p['status']=='awaiting_operator_approval'; assert p['gain']==4; assert p['new']['audit']['correct']==4"
+          python -m mindevolution.wholeapp --db wholeapp.sqlite3 status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wholeapp-proposal-evidence
+          path: proposal.json

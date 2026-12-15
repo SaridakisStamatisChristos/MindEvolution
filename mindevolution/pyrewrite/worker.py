@@ -36,6 +36,23 @@ def main():
                 result = module.sample(request["seed"], request["count"])
             elif operation == "world_answer":
                 result = [module.answer(x) for x in request["inputs"]]
+            elif operation == "app_episode":
+                episode = request["episode"]
+                if episode["mode"] == "reset":
+                    state = module.initial()
+                elif episode["mode"] == "migrate":
+                    state = module.migrate(episode["state"])
+                elif episode["mode"] == "live":
+                    state = episode["state"]
+                else:
+                    raise ValueError("unknown episode mode")
+                outputs = []
+                for event in episode["events"]:
+                    state, output = module.step(state, event)
+                    outputs.append(output)
+                result = {"state": state, "outputs": outputs}
+            elif operation == "app_propose":
+                result = module.propose(request["context"])
             else:
                 raise ValueError("unknown operation")
         print(json.dumps({"result": result}, separators=(",", ":"), allow_nan=False))

@@ -169,3 +169,13 @@ class DockerRunner:
         if type(raw) is not list or len(raw) != len(inputs):
             raise RunError("invalid oracle answer count")
         return tuple(raw)
+
+    def app_episode(self, genome: Genome, episode: dict):
+        return self._invoke(genome, "app_episode", episode=episode)
+
+    def app_propose(self, genome: Genome, context: dict):
+        raw = self._invoke(genome, "app_propose", context=context)
+        try:
+            return Genome.from_data(raw)
+        except (ValueError,TypeError,UnicodeError) as exc:
+            raise RunError("invalid application source proposal") from exc
