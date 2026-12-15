@@ -177,6 +177,8 @@ class Laboratory:
             if t.genome is not None and t.report["status"] in ("qualified","regressed"):
                 known[t.genome.digest]=t
         for ordinal in range(len(prior),len(prior)+rounds):
+            if meter.used>=meter.limit:
+                break
             if self.store.current().id!=rev.id:
                 raise RuntimeError("active source/state changed during campaign")
             # Visit pressure eventually explores every group; ties prefer
@@ -192,6 +194,7 @@ class Laboratory:
                     "train":[e.data() for e in group.train],
                     "research":{"seed":n,"trial":ordinal,"group":name}})
                 if type(candidate) is not Genome:
+                    candidate=None
                     raise RunError("invalid source proposal")
                 if candidate.digest==rev.genome.digest:
                     report={"status":"unchanged"}

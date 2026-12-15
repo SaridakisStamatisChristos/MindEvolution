@@ -16,6 +16,8 @@ class Bank:
     def __post_init__(self):
         if type(self.groups) is not tuple or not 1 <= len(self.groups) <= 16:
             raise ValueError("bank requires 1..16 named groups")
+        if tuple(sorted(self.groups,key=lambda item:item[0]))!=self.groups:
+            raise ValueError("bank groups must be in canonical name order")
         names = set()
         for name, suite in self.groups:
             if type(name) is not str or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", name):
