@@ -93,7 +93,7 @@ def step(state, event):
 """
     del files["scheduler.py"]
     files["agent.py"] = "from memory import initial, migrate\\nfrom router import step\\nfrom evolver import propose\\n"
-    files["evolver.py"] = """from evaluator import choose
+    files["evolver.py"] = r"""from evaluator import choose
 
 def propose(context):
     files = dict(context["files"])

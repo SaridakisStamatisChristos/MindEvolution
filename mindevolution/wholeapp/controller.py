@@ -186,7 +186,7 @@ class Application:
         old=qualify(self.runner,rev.genome,suite)
         new=qualify(self.runner,candidate,suite)
         migrated=stable_episode(self.runner,candidate,{"mode":"migrate","state":rev.state,"events":[]})["state"]
-        # The candidate must also accept the migrated state as its live state.
+        # Round-trip the migrated JSON state through the live wire protocol.
         stable_episode(self.runner,candidate,{"mode":"live","state":migrated,"events":[]})
         before,after=rev.genome.data(),candidate.data()
         return {"parent":rev.id,"source":candidate.digest,"suite":suite.identity,

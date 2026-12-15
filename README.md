@@ -67,3 +67,7 @@ See [the ecosystem guide](docs/COEVOLUTION_ECOSYSTEM.md).
 ## Programmable worlds
 
 Operator-approved Python reference worlds support arbitrary Python algorithms within the existing isolated runtime and structured-data protocol. See [the programmable worlds guide](docs/PROGRAMMABLE_WORLDS.md).
+
+## Whole-application evolution
+
+Stateful application source proposals can replace internal architecture and migrate memory under an external review and qualification protocol. See [the whole-application guide](docs/WHOLE_APPLICATION_EVOLUTION.md).
