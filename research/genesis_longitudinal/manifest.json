@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "experiment": "genesis-longitudinal-v1",
+  "snapshot": "1e23270252d2f5303c6fcfe29d79871f2376158b",
+  "parent_run": 49622506891,
+  "seeds": [
+    101,
+    211,
+    307
+  ],
+  "batches": [
+    4,
+    8,
+    12
+  ],
+  "calls_per_batch": 160,
+  "timeout_seconds": 15,
+  "protocol": "Fixed root V7 repeatability and duplicate-source saturation, no candidate activation."
+}
