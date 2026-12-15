@@ -27,6 +27,12 @@ class ProgramTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Expr("x",value=0).run((True,))
 
+    def test_boolean_composition(self):
+        goal = demo_goals()[-1]
+        result = synthesize(goal.train,Expr("c",value=0),budget=5000)
+        self.assertEqual(evaluate(result.program,goal.holdout).correct,len(goal.holdout))
+        self.assertEqual(parse('["xor",["c",1],["c",0]]',1).run((0,)),1)
+
     def test_integer_semantics(self):
         for op,expected in (("add",LIMIT),("mul",LIMIT),("div",1),("mod",0)):
             expr = Expr(op,(Expr("c",value=LIMIT),Expr("c",value=LIMIT)))

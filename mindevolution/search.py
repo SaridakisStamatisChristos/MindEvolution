@@ -69,20 +69,41 @@ def synthesize(cases: tuple[Case, ...], incumbent: Expr, *, budget: int = 5000,
         for b in terminals:
             for op in binary:
                 offer(Expr(op,(a,b)))
+    # Predicate composition is useful when the task has Boolean outputs.
+    if all(c.expected in (0, 1) for c in cases):
+        zero = Expr("c",value=0)
+        one = Expr("c",value=1)
+        predicates = []
+        for i in range(width):
+            x = Expr("x",value=i)
+            predicates.extend((Expr("lt",(x,zero)),Expr("lt",(zero,x)),
+                               Expr("eq",(x,zero)),Expr("eq",(x,one))))
+        for i,a in enumerate(predicates):
+            for b in predicates[i:]:
+                for op in ("xor","and","or"):
+                    if evaluations >= budget or best_score.correct == len(cases):
+                        break
+                    offer(Expr(op,(a,b)))
+                if evaluations >= budget or best_score.correct == len(cases):
+                    break
+            if evaluations >= budget or best_score.correct == len(cases):
+                break
+    # Reserve part of the budget for genetic exploration on unresolved tasks.
+    beam_budget = max(evaluations, int(budget * 0.85))
     # Compose promising programs with terminals and other elites.
     for _ in range(3):
         pool = tuple(dict.fromkeys([e for _,e in ranked[:16]] + list(terminals)))
         for a in pool:
-            if evaluations >= budget or best_score.correct == len(cases):
+            if evaluations >= beam_budget or best_score.correct == len(cases):
                 break
             for op in unary:
                 offer(Expr(op,(a,)))
             for b in pool:
                 for op in binary:
                     offer(Expr(op,(a,b)))
-                if evaluations >= budget:
+                if evaluations >= beam_budget:
                     break
-        if evaluations >= budget or best_score.correct == len(cases):
+        if evaluations >= beam_budget or best_score.correct == len(cases):
             break
     attempts = 0
     while evaluations < budget and attempts < budget*4 and best_score.correct != len(cases):

@@ -10,7 +10,7 @@ MAX_NODES = 63
 MAX_DEPTH = 12
 ARITY = {"neg": 1, "abs": 1, "add": 2, "sub": 2, "mul": 2,
          "min": 2, "max": 2, "lt": 2, "eq": 2, "div": 2,
-         "mod": 2, "if": 3}
+         "mod": 2, "and": 2, "or": 2, "xor": 2, "if": 3}
 
 
 def integer(value: object) -> int:
@@ -96,6 +96,9 @@ class Expr:
         elif op == "eq": out = int(a == b)
         elif op == "div": out = a // b if b else 0
         elif op == "mod": out = a % b if b else 0
+        elif op == "and": out = int(bool(a) and bool(b))
+        elif op == "or": out = int(bool(a) or bool(b))
+        elif op == "xor": out = int(bool(a) != bool(b))
         else: raise ValueError("unknown operation")
         return max(-LIMIT, min(LIMIT, out))
 
