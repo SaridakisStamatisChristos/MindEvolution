@@ -24,8 +24,10 @@ class Evaluation:
                 -sum(self.train_errors),-self.genome.byte_size)
 
     def no_regression(self, old):
-        return all(b<=a for a,b in zip(old.train_errors+old.holdout_errors,
-                                       self.train_errors+self.holdout_errors))
+        return (len(self.train_errors)==len(old.train_errors) and
+                len(self.holdout_errors)==len(old.holdout_errors) and
+                all(b<=a for a,b in zip(old.train_errors+old.holdout_errors,
+                                       self.train_errors+self.holdout_errors)))
 
     def data(self):
         def stats(errors):
@@ -63,6 +65,7 @@ def novelty(vector, archive, k=3):
     """Mean normalized Hamming distance to k nearest distinct behaviors."""
     if not vector or k<1:
         raise ValueError("invalid novelty arguments")
+    archive=tuple(archive)
     if any(len(other)!=len(vector) for other in archive):
         raise ValueError("incompatible behavioral signature")
     distances = sorted(sum(a!=b for a,b in zip(vector,other))

@@ -31,13 +31,15 @@ class BudgetExhausted(RunError):
 class Meter:
     """Hard count of isolated execution requests, independent of agent claims."""
     def __init__(self,runner,limit):
+        if type(limit) is not int or limit<1:
+            raise ValueError("positive execution quota required")
         self.runner=runner
         self.limit=limit
         self.used=0
         self.ceiling=limit
 
     @property
-    def remaining(self): return max(0,self.ceiling-self.used)
+    def remaining(self): return max(0,min(self.limit,self.ceiling)-self.used)
 
     def call(self,kind,*args):
         if self.remaining<=0:
@@ -46,7 +48,8 @@ class Meter:
         return getattr(self.runner,kind)(*args)
 
     def solve(self,genome,inputs):
-        raw=self.call("json_solve",genome,tuple(inputs))
+        inputs=tuple(inputs)
+        raw=self.call("json_solve",genome,inputs)
         if len(raw)!=len(inputs):
             raise RunError("invalid answer count")
         return tuple(validate_value(v) for v in raw)
