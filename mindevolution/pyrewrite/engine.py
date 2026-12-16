@@ -150,7 +150,9 @@ class Qualification:
         return {"train":encode(self.train),"holdout":encode(self.holdout)}
 
     def improves(self, old):
-        return (self.key > old.key and
+        return (len(self.train.errors)==len(old.train.errors) and
+                len(self.holdout.errors)==len(old.holdout.errors) and
+                self.key > old.key and
                 all(y <= x for x,y in zip(old.train.errors,self.train.errors)) and
                 all(y <= x for x,y in zip(old.holdout.errors,self.holdout.errors)))
 
@@ -203,7 +205,10 @@ class PythonAgent:
             raise ValueError("input width mismatch")
         for value in inputs:
             integer(value)
-        return self.runner.solve(snap.genome,(tuple(inputs),))[0]
+        answers=self.runner.solve(snap.genome,(tuple(inputs),))
+        if len(answers)!=1:
+            raise RunError("invalid answer count")
+        return integer(answers[0])
 
     def _select(self,snap,candidates,old):
         if len(candidates)>4:
