@@ -1,7 +1,7 @@
 name: V8 evidence-driven qualification
 on:
   push:
-    branches: [research/v8-typed-synthesis]
+    branches: [research/v8-typed-synthesis, feature/repair-v8]
     paths:
       - 'mindevolution/v8/**'
       - 'research/v8_qualification/**'

@@ -74,8 +74,9 @@ def episode(runner,genome,request):
     return validate_value(raw)
 
 def stable_episode(runner,genome,request):
-    a=episode(runner,genome,request)
-    b=episode(runner,genome,request)
+    encoded=canonical(validate_value(request))
+    a=json.loads(canonical(episode(runner,genome,json.loads(encoded))))
+    b=episode(runner,genome,json.loads(encoded))
     if canonical(a)!=canonical(b):
         raise RunError("application state or output is nondeterministic")
     return a
@@ -92,7 +93,8 @@ class Score:
         return {k:{"correct":sum(getattr(self,k)),"total":len(getattr(self,k))}
                 for k in ("train","holdout","audit")}
     def no_regression(self,old):
-        return len(self.mask)==len(old.mask) and all(not a or b for a,b in zip(old.mask,self.mask))
+        return (all(len(getattr(self,k))==len(getattr(old,k)) for k in ("train","holdout","audit"))
+                and all(not a or b for a,b in zip(old.mask,self.mask)))
 
 def qualify(runner,genome,suite):
     def split(episodes):

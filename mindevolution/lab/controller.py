@@ -120,6 +120,13 @@ class LabStore(Store):
     def record(self,t):
         with self.transaction():
             self._assert_parent(t.parent)
+            bank=self.bank()
+            _,image=self.config()
+            if t.group not in dict(bank.groups):
+                raise ValueError("unknown trial group")
+            if (t.report.get("bank")!=bank.identity or t.report.get("runtime")!=image or
+                    t.report.get("parent_source")!=self.current().genome.digest):
+                raise ValueError("trial provenance mismatch")
             next_ordinal=self.db.execute("SELECT COALESCE(MAX(ordinal)+1,0) FROM lab_trial WHERE parent=?",
                                          (t.parent,)).fetchone()[0]
             if t.ordinal!=next_ordinal:

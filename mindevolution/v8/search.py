@@ -237,14 +237,19 @@ class Search:
                 for a,b in zip(points,points[1:]):
                     if len(self.cache)>=self.cfg.budget: break
                     # Midpoint plus observed-boundary alternatives.
-                    for t in sorted({a+1,(a+b+1)//2,b}):
+                    for t in sorted({a+1,(a+b+1)//2,b} | ({0} if a<0<=b else set()),key=lambda t:(abs(t),t)):
                         cond=Expr("lt",(e,Expr.constant(t)))
                         v=self.vector(cond)
                         if v is _INVALID: continue
                         for mask,c in ((v,cond),(tuple(not z for z in v),Expr("not",(cond,)))):
                             offer(adapt(c))
                             old=masks.get(mask)
-                            if old is None or (c.cost,c.digest)<(old.cost,old.digest): masks[mask]=c
+                            # Prefer the simplest threshold magnitude among
+                            # hypotheses indistinguishable on training data.
+                            def order(q):
+                                node=q.args[0] if q.op=="not" else q
+                                return (q.size,abs(json.loads(node.args[1].params[0])),q.cost,q.digest)
+                            if old is None or order(c)<order(old): masks[mask]=c
             for mask,e in sorted(masks.items(),key=lambda item:(item[1].cost,item[1].digest)):
                 other=masks.get(tuple(a!=b for a,b in zip(mask,desired)))
                 if other is not None: offer(adapt(Expr("xor",(e,other))))
