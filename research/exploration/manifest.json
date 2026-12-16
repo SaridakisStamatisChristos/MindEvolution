@@ -11,19 +11,19 @@
     "V7": "3cb3919a425fbdde3a8017f06e630fc9cd25b35b",
     "V8": "8d3d27e73097a2ec05c276b01a00f632603b7cb5"
   },
-  "seed_start": 28001,
+  "seed_start": 1000001,
   "seed_stride": 103,
   "trial_caps": {
-    "original": 256,
-    "V1": 256,
+    "original": null,
+    "V1": null,
     "V2": 48,
     "V3": 48,
     "V4": 48,
     "V5": 4,
     "V6": 4,
     "V7": 4,
-    "V8": 256
+    "V8": null
   },
-  "soft_seconds": 3000,
-  "scope": "Fixed-root observational exploration, with finite independent replicas. Original and V1 explore independently generated numerical tasks in bounded data-only representations. V2–V7 use existing isolated evaluation procedures, not recursive source activation. V8 uses the existing typed expression synthesizer. No network or new privileges for candidates; no generated source activated or reused as a proposal parent."
+  "soft_seconds": 3600,
+  "scope": "Full-hour independent data-only synthesis trials for original, V1 and V8. Other editions retain previous fixed-root bounded isolated evaluation. No source activation or recursive source modification."
 }

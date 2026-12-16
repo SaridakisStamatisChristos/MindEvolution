@@ -13,7 +13,7 @@ for p in sorted(Path(sys.argv[1]).rglob("report.json")):
         errors.append("identity mismatch "+e);continue
     found.add(e);cap=M["trial_caps"][e]
     expected=[M["seed_start"]+M["seed_stride"]*i for i in range(len(d["replicas"]))]
-    if d["status"] not in ("executed","time_budget") or [r["seed"] for r in d["replicas"]]!=expected or len(expected)>cap or (d["status"]=="executed" and len(expected)!=cap):
+    if d["status"] not in ("executed","time_budget") or [r["seed"] for r in d["replicas"]]!=expected or (cap is not None and (len(expected)>cap or (d["status"]=="executed" and len(expected)!=cap))) or (cap is None and (d["status"]!="time_budget" or d["seconds"]<M["soft_seconds"])):
         errors.append("incomplete "+e)
     acc=n=shift=sn=invalid=0;hyp=set()
     for rep in d["replicas"]:
@@ -33,7 +33,7 @@ for p in sorted(Path(sys.argv[1]).rglob("report.json")):
             elif e=="V7" and row.get("trial",{}).get("source"):hyp.add(row["trial"]["source"])
             elif e=="V8":hyp.add(key(row["details"]["program"]))
     count=str(len(hyp)) if e not in ("V3","V5") else "not measured"
-    print(f"| {e} | {len(expected)}/{cap} | {acc}/{n} | {shift}/{sn} | {count} | {invalid} | {d.get('seconds',0):.1f} |")
+    print(f"| {e} | {len(expected)}/{cap if cap is not None else 'time'} | {acc}/{n} | {shift}/{sn} | {count} | {invalid} | {d.get('seconds',0):.1f} |")
 missing=sorted(set(M["snapshots"])-found)
 print("\nDistinct encodings are not proven semantic novelty. V4 counts generated worlds; V2 counts candidate digests; other measured editions count selected programs or architecture proposals. V5 uses a supplied reference and V6/V7 predefined proposals. Fixed-root independent source trials, no autonomous recursive self-improvement. Workloads differ; scores are descriptive. Inspect artifacts for exact outputs and traces.")
 print(f"\nMissing: {missing}; errors: {errors}.")

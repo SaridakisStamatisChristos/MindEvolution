@@ -1,5 +1,6 @@
 """Observe produced hypotheses from repaired snapshots; fixed finite experiment."""
 import argparse, hashlib, json, os, random, subprocess, sys, time
+from itertools import count
 from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
@@ -24,7 +25,7 @@ def original(snapshot,seed):
     after,_=m.audit(best,audit)
     return [{"task":"affine","target":[a,b],"before":{"correct":before,"total":n},
             "after":{"correct":after,"total":n},"winner":best.get_status_report(),
-            "trace":trace,"population":[x.get_status_report() for x in exp.population]}]
+            "trace":trace[::10]+trace[-1:],"population":[x.get_status_report() for x in exp.population]}]
 
 def symbolic(seed,out):
     from mindevolution.goals import Case,Goal,evaluate
@@ -78,7 +79,8 @@ def main():
             report["runtime_image"]=runner.image_identity()
             fn={"V2":pilot.python_once,"V3":pilot.openended,"V4":pilot.ecosystem,
                 "V5":pilot.programmable,"V6":pilot.wholeapp,"V7":pilot.laboratory}[e]
-        for i in range(M["trial_caps"][e]):
+        cap=M["trial_caps"][e]
+        for i in (count() if cap is None else range(cap)):
             if time.monotonic()-start>=M["soft_seconds"]: break
             seed=M["seed_start"]+M["seed_stride"]*i
             t=time.monotonic()
@@ -86,8 +88,9 @@ def main():
             rows=original(snapshot,seed) if e=="original" else symbolic(seed,dest) if e=="V1" else endurance.typed(seed) if e=="V8" else fn(seed,dest,runner)
             endurance.save(dest/"observations.json",rows)
             report["replicas"].append({"seed":seed,"seconds":time.monotonic()-t,"records":len(rows)})
-            endurance.save(out/"report.json",report)
-            print(e,seed,"records",len(rows),flush=True)
+            if i % 100 == 0:
+                endurance.save(out/"report.json",report)
+                print(e,seed,"records",len(rows),flush=True)
         report["status"]="executed" if len(report["replicas"])==M["trial_caps"][e] else "time_budget"
     except Exception as exc:
         report["status"]="failed";report["error"]=str(exc);raise

@@ -1,4 +1,4 @@
-name: Repaired machines one-hour exploration
+name: Repaired machines full-hour data-only exploration
 on:
   push:
     branches: [research/exploration-hour]
@@ -12,7 +12,7 @@ jobs:
   explore:
     name: ${{ matrix.machine.id }} exploration
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 85
     strategy:
       fail-fast: false
       max-parallel: 9
@@ -42,13 +42,15 @@ jobs:
           python-version: '3.13'
       - if: matrix.machine.id != 'original' && matrix.machine.id != 'V1' && matrix.machine.id != 'V8'
         run: docker pull python:3.13-slim
-      - timeout-minutes: 55
+      - timeout-minutes: 65
         run: python campaign/research/exploration/explore.py --edition "${{ matrix.machine.id }}" --snapshot snapshot --output evidence
+      - if: always()
+        run: tar -czf evidence.tar.gz evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: exploration-${{ matrix.machine.id }}
-          path: evidence/
+          path: evidence.tar.gz
           retention-days: 30
   aggregate:
     if: always()
@@ -65,6 +67,7 @@ jobs:
           path: downloaded
       - run: |
           set -o pipefail
+          find downloaded -name evidence.tar.gz -execdir tar -xzf evidence.tar.gz \;
           python research/exploration/summarize.py downloaded | tee summary.md
       - if: always()
         run: |
