@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "snapshots": {
+    "original": "323c48fc5e9ddd3f371e8bd9becd0d132808c268",
+    "V1": "2294e8f14c474fcddcfc344dde0e83775d5ef276",
+    "V2": "1ef4cf296087e5bf5eb20070bb9294410441dc79",
+    "V3": "5a656fdb807289d6e0e5685e80e90a738a2b1eb0",
+    "V4": "0ba9770962d87aa08a46b414bce69379fcd30d91",
+    "V5": "189593171d92b8c77f61757461fc95efa474ff2c",
+    "V6": "bf2191bc811c72519cd96abda9937329a4413040",
+    "V7": "3cb3919a425fbdde3a8017f06e630fc9cd25b35b",
+    "V8": "8d3d27e73097a2ec05c276b01a00f632603b7cb5"
+  },
+  "seed_start": 28001,
+  "seed_stride": 103,
+  "trial_caps": {
+    "original": 256,
+    "V1": 256,
+    "V2": 48,
+    "V3": 48,
+    "V4": 48,
+    "V5": 4,
+    "V6": 4,
+    "V7": 4,
+    "V8": 256
+  },
+  "soft_seconds": 3000,
+  "scope": "Fixed-root observational exploration, with finite independent replicas. Original and V1 explore independently generated numerical tasks in bounded data-only representations. V2–V7 use existing isolated evaluation procedures, not recursive source activation. V8 uses the existing typed expression synthesizer. No network or new privileges for candidates; no generated source activated or reused as a proposal parent."
+}
