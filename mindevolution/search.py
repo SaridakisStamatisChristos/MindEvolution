@@ -16,7 +16,13 @@ def synthesize(cases: tuple[Case, ...], incumbent: Expr, *, budget: int = 5000,
                seed: int = 0, library: tuple[Expr, ...] = ()) -> SearchResult:
     if type(budget) is not int or not 32 <= budget <= 20_000:
         raise ValueError("budget must be 32..20000")
+    if type(cases) is not tuple or not cases or any(type(c) is not Case for c in cases):
+        raise ValueError("nonempty immutable case set required")
     width = len(cases[0].inputs)
+    if any(len(c.inputs) != width for c in cases):
+        raise ValueError("inconsistent input widths")
+    if len({c.inputs for c in cases}) != len(cases):
+        raise ValueError("duplicate training input")
     rng = random.Random(seed)
     seen: set[str] = set()
     semantics: dict[tuple[int, ...], Expr] = {}
