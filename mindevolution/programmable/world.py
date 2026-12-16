@@ -60,6 +60,23 @@ class EvaluationSuite:
     holdout: tuple[tuple[str,str],...]
     audit: tuple[tuple[str,str],...]
 
+    def __post_init__(self):
+        if type(self.world_id) is not str or not self.world_id or type(self.runtime) is not str or not self.runtime:
+            raise ValueError("invalid suite identity")
+        seen=set()
+        for split in (self.train,self.holdout,self.audit):
+            if type(split) is not tuple or not 1<=len(split)<=32:
+                raise ValueError("invalid immutable split")
+            for row in split:
+                if type(row) is not tuple or len(row)!=2:
+                    raise ValueError("invalid suite row")
+                for item in row:
+                    if type(item) is not str or canonical(validate_value(json.loads(item)))!=item:
+                        raise ValueError("noncanonical suite row")
+                if row[0] in seen:
+                    raise ValueError("duplicate or leaking suite input")
+                seen.add(row[0])
+
     @property
     def identity(self):
         return digest({"world":self.world_id,"runtime":self.runtime,
