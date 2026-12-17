@@ -1,0 +1,81 @@
+name: Three-hour learning and isolated candidate evaluation
+on:
+  push:
+    branches: [research/exploration-three-hour]
+    paths:
+      - 'research/exploration-three-hour/**'
+      - '.github/workflows/exploration-three-hour.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  explore:
+    name: ${{ matrix.machine.id }} exploration
+    runs-on: ubuntu-latest
+    timeout-minutes: 215
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        machine:
+          - {id: original, sha: 323c48fc5e9ddd3f371e8bd9becd0d132808c268}
+          - {id: V1, sha: 2294e8f14c474fcddcfc344dde0e83775d5ef276}
+          - {id: V2, sha: 1ef4cf296087e5bf5eb20070bb9294410441dc79}
+          - {id: V3, sha: 5a656fdb807289d6e0e5685e80e90a738a2b1eb0}
+          - {id: V4, sha: 0ba9770962d87aa08a46b414bce69379fcd30d91}
+          - {id: V5, sha: 189593171d92b8c77f61757461fc95efa474ff2c}
+          - {id: V6, sha: bf2191bc811c72519cd96abda9937329a4413040}
+          - {id: V7, sha: 3cb3919a425fbdde3a8017f06e630fc9cd25b35b}
+          - {id: V8, sha: 8d3d27e73097a2ec05c276b01a00f632603b7cb5}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: campaign
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.machine.sha }}
+          path: snapshot
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - if: matrix.machine.id != 'original' && matrix.machine.id != 'V1' && matrix.machine.id != 'V8'
+        run: docker pull python:3.13-slim
+      - name: Verify campaign harness
+        run: python campaign/research/exploration-three-hour/test_campaign.py
+      - timeout-minutes: 195
+        run: python campaign/research/exploration-three-hour/campaign.py --edition "${{ matrix.machine.id }}" --snapshot snapshot --output evidence
+      - if: always()
+        run: tar -czf evidence.tar.gz evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: three-hour-${{ matrix.machine.id }}
+          path: evidence.tar.gz
+          retention-days: 30
+  aggregate:
+    if: always()
+    needs: explore
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: three-hour-*
+          path: downloaded
+      - run: |
+          set -o pipefail
+          find downloaded -name evidence.tar.gz -execdir tar -xzf evidence.tar.gz \;
+          python research/exploration-three-hour/summarize.py downloaded | tee summary.md
+      - if: always()
+        run: |
+          if [ -f summary.md ]; then cat summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: three-hour-summary
+          path: summary.md
