@@ -207,6 +207,7 @@ def main():
         archive=defaultdict(lambda:deque(maxlen=32))
         execute=lambda seed,phase,dest:symbolic(seed,phase,archive)
     elif e=="V8":
+        import mindevolution.v8  # Bind the frozen snapshot before workload imports.
         sys.path.insert(1,str(ROOT/"research"/"v8_qualification"))
         from workloads import build
         archive=defaultdict(lambda:deque(maxlen=8))

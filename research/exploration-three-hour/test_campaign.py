@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import json
-import campaign
 import summarize
+import campaign
 
 class CandidateFailure(Exception):pass
 
